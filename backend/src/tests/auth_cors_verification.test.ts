@@ -211,6 +211,52 @@ async function runAuthCorsVerification() {
     console.log(`  ✓ Test 6 Passed: Production Vercel origin preflight approved.`);
     passCount++;
 
+    // --------------------------------------------------------------------------
+    // TEST 7: The Khedut Production Vercel Origin (https://the-khedut-jet.vercel.app)
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 7] Verifying The Khedut Vercel Origin (https://the-khedut-jet.vercel.app)...');
+    const resKhedutVercel = await testEndpoint(
+      testServer,
+      port,
+      '/api/auth/login',
+      'OPTIONS',
+      {
+        'Origin': 'https://the-khedut-jet.vercel.app',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'Content-Type,Accept-Language',
+      }
+    );
+
+    if (resKhedutVercel.headers['access-control-allow-origin'] !== 'https://the-khedut-jet.vercel.app') {
+      throw new Error(`Test 7 Failed: The Khedut Vercel origin not permitted, got: ${resKhedutVercel.headers['access-control-allow-origin']}`);
+    }
+    console.log(`  ✓ Test 7 Passed: The Khedut Vercel origin preflight approved.`);
+    passCount++;
+
+    // --------------------------------------------------------------------------
+    // TEST 8: The Khedut Dynamic Preview Origin (https://the-khedut-git-feature-branch.vercel.app)
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 8] Verifying The Khedut Dynamic Preview Origin...');
+    const resPreviewVercel = await testEndpoint(
+      testServer,
+      port,
+      '/api/auth/login',
+      'OPTIONS',
+      {
+        'Origin': 'https://the-khedut-git-feature-branch.vercel.app',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'Content-Type,Accept-Language',
+      }
+    );
+
+    if (resPreviewVercel.headers['access-control-allow-origin'] !== 'https://the-khedut-git-feature-branch.vercel.app') {
+      throw new Error(`Test 8 Failed: Dynamic preview origin not permitted, got: ${resPreviewVercel.headers['access-control-allow-origin']}`);
+    }
+    console.log(`  ✓ Test 8 Passed: Dynamic preview Vercel origin preflight approved.`);
+    passCount++;
+
     console.log('\n================================================================');
     console.log(`  ALL AUTH & CORS TESTS PASSED: ${passCount}/${testCount} (100%)`);
     console.log('================================================================\n');

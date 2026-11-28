@@ -91,6 +91,15 @@ app.use(cors({
       'http://localhost',
       'capacitor://localhost',
       'ionic://localhost',
+      'https://the-khedut-jet.vercel.app',
+      'https://the-khedut.vercel.app',
+      'https://thekhedut.vercel.app',
+      'https://thekhedut.app',
+      'https://www.thekhedut.app',
+      'https://the-khedut.com',
+      'https://www.the-khedut.com',
+      'https://thekhedut.com',
+      'https://www.thekhedut.com',
       'https://krishi-mitra-ai-henna.vercel.app',
       'https://krishimitra-ai.vercel.app',
       'https://krishimitra.vercel.app'
@@ -110,9 +119,13 @@ app.use(cors({
       normalizedOrigin.startsWith('capacitor://') ||
       normalizedOrigin.startsWith('ionic://');
 
+    // Allow all official project Vercel deployments (including branch/preview URLs)
+    const isVercelDeployment = /^https:\/\/(the-khedut|thekhedut|krishi-mitra|krishimitra)[a-z0-9-]*\.vercel\.app$/.test(normalizedOrigin);
+
     const isAllowed =
       allowedOrigins.includes(normalizedOrigin) ||
       isCapacitorOrigin ||
+      isVercelDeployment ||
       (process.env.NODE_ENV === 'development') ||
       (process.env.NODE_ENV === 'test');
 

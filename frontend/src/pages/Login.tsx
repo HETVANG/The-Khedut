@@ -41,16 +41,19 @@ export const Login: React.FC = () => {
 
     setError('');
 
-    const cleanPhone = phone.trim().replace(/[\s\-\(\)]/g, '');
+    const cleanDigits = phone.replace(/\D/g, '');
+    const normalizedPhone = cleanDigits.startsWith('91') && cleanDigits.length === 12
+      ? cleanDigits.slice(2)
+      : cleanDigits.replace(/^0+/, '');
 
-    if (!cleanPhone) {
+    if (!normalizedPhone) {
       setError(t('auth.mobile_required') || 'Please enter your mobile number.');
       return;
     }
 
-    // Indian mobile number validation (+91 support, 10 digits starting with 6, 7, 8, or 9)
-    const indianMobileRegex = /^(?:\+91|91|0)?[6-9]\d{9}$/;
-    if (!indianMobileRegex.test(cleanPhone)) {
+    // Indian mobile number validation (10 digits starting with 6, 7, 8, or 9)
+    const indianMobileRegex = /^[6-9]\d{9}$/;
+    if (!indianMobileRegex.test(normalizedPhone)) {
       setError(t('auth.invalid_mobile') || 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).');
       return;
     }
@@ -59,15 +62,6 @@ export const Login: React.FC = () => {
       setError(t('auth.password_required') || 'Please enter your password.');
       return;
     }
-
-    // Extract core 10 digits for clean delivery to authentication service
-    const normalizedPhone = cleanPhone.startsWith('+91')
-      ? cleanPhone.slice(3)
-      : (cleanPhone.startsWith('91') && cleanPhone.length === 12)
-      ? cleanPhone.slice(2)
-      : (cleanPhone.startsWith('0') && cleanPhone.length === 11)
-      ? cleanPhone.slice(1)
-      : cleanPhone;
 
     setLoading(true);
     setSlowNotice(false);
@@ -85,8 +79,19 @@ export const Login: React.FC = () => {
         setError(t('auth.timeout_error') || 'Server connection timed out. The server may be waking up from sleep. Please wait a moment and try again.');
       } else if (!err.response) {
         setError(t('auth.network_error') || 'Unable to connect to server. Please verify your internet connection or try again in a few moments.');
-      } else if (err.response?.status === 400 && (err.response?.data?.code === 'INVALID_RESOURCE_IDENTIFIER' || err.response?.data?.message?.includes('resource identifier'))) {
-        setError(t('auth.invalid_credentials') || 'Invalid mobile number or password.');
+      } else if (
+        err.response?.status === 400 || 
+        err.response?.status === 401 ||
+        err.response?.data?.code === 'INVALID_RESOURCE_IDENTIFIER' || 
+        err.response?.data?.message?.includes('resource identifier') ||
+        err.response?.data?.message?.includes('identifier')
+      ) {
+        const backendMsg = err.response?.data?.message;
+        if (backendMsg && !backendMsg.includes('resource identifier') && !backendMsg.includes('CastError') && backendMsg !== 'Invalid resource identifier format.') {
+          setError(backendMsg);
+        } else {
+          setError(t('auth.invalid_credentials') || 'Invalid mobile number or password.');
+        }
       } else {
         setError(err.response?.data?.message || t('auth.invalid_credentials') || 'Invalid mobile number or password.');
       }
@@ -174,11 +179,10 @@ export const Login: React.FC = () => {
               <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1.5">
                 {t('auth.phone') || 'Mobile Number'}
               </label>
-              <div className="flex h-12 w-full items-center rounded-xl border border-gray-200 bg-white/70 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
-                <div className="flex items-center gap-1.5 pr-2.5 mr-1 border-r border-gray-200 dark:border-dark-700 text-xs font-bold text-slate-700 dark:text-dark-300 select-none shrink-0">
-                  <Phone size={15} className="text-gray-400 dark:text-dark-500 shrink-0" />
-                  <span>🇮🇳</span>
-                  <span>+91</span>
+              <div className="flex h-12 w-full items-center rounded-xl border border-gray-200 bg-white/70 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
+                <div className="flex items-center gap-1.5 pr-2 mr-1 border-r border-gray-200 dark:border-dark-700 text-xs font-bold text-slate-700 dark:text-dark-300 select-none shrink-0">
+                  <Phone size={14} className="text-gray-400 dark:text-dark-500 shrink-0" />
+                  <span className="text-xs">🇮🇳 +91</span>
                 </div>
                 <input
                   type="tel"
@@ -187,21 +191,21 @@ export const Login: React.FC = () => {
                   value={phone}
                   onChange={(e) => {
                     let val = e.target.value;
-                    // Auto-strip leading +91, 91, or 0 if pasted
+                    // Auto-strip leading +91 or 91 if pasted
                     if (val.startsWith('+91')) {
                       val = val.slice(3).trim();
                     } else if (val.startsWith('91') && val.length > 10) {
                       val = val.slice(2).trim();
-                    } else if (val.startsWith('0') && val.length > 10) {
-                      val = val.slice(1).trim();
                     }
                     val = val.replace(/\D/g, '');
+                    // Auto-strip leading 0 so full 10-digit number can be typed
+                    val = val.replace(/^0+/, '');
                     if (val.length <= 10) {
                       setPhone(val);
                     }
                   }}
                   placeholder="10-digit mobile number"
-                  className="h-full min-w-0 flex-1 border-0 bg-transparent py-0 px-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600 font-medium tracking-wide"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent py-0 px-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600 font-medium tracking-wide truncate"
                 />
               </div>
             </div>

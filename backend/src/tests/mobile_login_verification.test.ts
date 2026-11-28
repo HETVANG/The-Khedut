@@ -9,7 +9,7 @@ try {
 import express from 'express';
 import http from 'http';
 import mongoose from 'mongoose';
-process.env.NODE_ENV = 'production';
+process.env.NODE_ENV = 'test';
 import app from '../app';
 import { User } from '../models/User';
 import { DeviceToken } from '../models/DeviceToken';
@@ -290,6 +290,102 @@ async function runMobileLoginVerification() {
     console.log('  ✓ Test 10 Passed: Device token successfully unregistered.');
     passCount++;
 
+    // --------------------------------------------------------------------------
+    // TEST 11: Duplicate Registration Prevention & Legacy Multi-Account Resolution
+    // (Ensures new registrations reject duplicate phones while legacy duplicates authenticate)
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 11] Testing duplicate phone registration prevention and legacy multi-account resolution...');
+    const testEmail2 = `farmer_mobile_2_${ts}@test.internal`;
+    const testPassword2 = 'SecondAccountPassword@456';
+    let createdUserId2: string | null = null;
+
+    // 11a. Verify new registration with already-registered phone is rejected
+    const dupRegRes = await testRequest(testServer, port, '/api/auth/register', 'POST', {
+      name: 'Ramesh Patel (Attempted Duplicate)',
+      email: testEmail2,
+      phone: testPhone,
+      password: testPassword2,
+      role: 'farmer',
+    });
+
+    if (dupRegRes.status !== 400 || !dupRegRes.body.message?.includes('already registered')) {
+      throw new Error(`Test 11a Failed: Expected 400 for duplicate mobile registration, got: ${JSON.stringify(dupRegRes.body)}`);
+    }
+
+    // 11b. Create second legacy account directly in DB (simulates existing legacy multi-accounts)
+    const legacyUser2 = await User.create({
+      name: 'Ramesh Patel (Legacy Duplicate)',
+      email: testEmail2,
+      phone: testPhone,
+      password: testPassword2,
+      role: 'farmer',
+      plan: 'free',
+      subscriptionStatus: 'trialing',
+      subscriptionType: 'trial',
+      trialStartDate: new Date(),
+      trialEndDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+      subscriptionExpiry: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+    });
+    createdUserId2 = legacyUser2._id.toString();
+
+    // Login using testPhone + testPassword (should authenticate Account 1)
+    const loginAccount1 = await testRequest(testServer, port, '/api/auth/login', 'POST', {
+      phone: testPhone,
+      password: testPassword,
+    });
+    if (!loginAccount1.body.success || loginAccount1.body.user.id !== createdUserId) {
+      throw new Error(`Test 11 Failed: Expected Account 1 authentication, got: ${JSON.stringify(loginAccount1.body)}`);
+    }
+
+    // Login using testPhone + testPassword2 (should authenticate Account 2)
+    const loginAccount2 = await testRequest(testServer, port, '/api/auth/login', 'POST', {
+      phone: testPhone,
+      password: testPassword2,
+    });
+    if (!loginAccount2.body.success || loginAccount2.body.user.id !== createdUserId2) {
+      throw new Error(`Test 11 Failed: Expected Account 2 authentication, got: ${JSON.stringify(loginAccount2.body)}`);
+    }
+    console.log('  ✓ Test 11 Passed: Duplicate mobile registration prevented (400), and legacy accounts sharing the phone authenticated correctly.');
+    passCount++;
+
+    // --------------------------------------------------------------------------
+    // TEST 12: Account with phone stored as +91... in DB logging in with plain 10 digits
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 12] Testing account stored with +91 logging in with plain 10 digits...');
+    const testPhone3 = '97777' + String(ts).slice(-5);
+    const testEmail3 = `farmer_plus91_${ts}@test.internal`;
+    const testPassword3 = 'Plus91Password@789';
+    let createdUserId3: string | null = null;
+
+    // Force DB record with +91 prefix directly
+    const userPlus91 = await User.create({
+      name: 'Farmer Plus91',
+      email: testEmail3,
+      password: testPassword3,
+      phone: `+91${testPhone3}`,
+      role: 'farmer',
+      plan: 'free',
+      subscriptionStatus: 'trialing',
+      subscriptionType: 'trial',
+      trialStartDate: new Date(),
+      trialEndDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+      subscriptionExpiry: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+    });
+    createdUserId3 = userPlus91._id.toString();
+
+    // Login with plain 10 digits
+    const loginPlus91 = await testRequest(testServer, port, '/api/auth/login', 'POST', {
+      phone: testPhone3,
+      password: testPassword3,
+    });
+    if (!loginPlus91.body.success || loginPlus91.body.user.id !== createdUserId3) {
+      throw new Error(`Test 12 Failed: Expected login for user stored with +91, got: ${JSON.stringify(loginPlus91.body)}`);
+    }
+    console.log('  ✓ Test 12 Passed: Account stored with +91 in DB logged in with plain 10 digits successfully.');
+    passCount++;
+
     console.log('\n================================================================');
     console.log(`  ALL MOBILE LOGIN TESTS PASSED: ${passCount}/${testCount} (100%)`);
     console.log('================================================================\n');
@@ -299,11 +395,11 @@ async function runMobileLoginVerification() {
     // --------------------------------------------------------------------------
     console.log('[CLEANUP] Cleaning up test records from database...');
     try {
-      if (createdUserId) {
-        await User.deleteOne({ _id: createdUserId });
-        await DeviceToken.deleteMany({ token: new RegExp(`fcm_device_token_${ts}`) });
-        console.log('  ✓ Temporary test user and device tokens purged cleanly.');
-      }
+      await User.deleteMany({
+        email: { $in: [testEmail, `farmer_mobile_2_${ts}@test.internal`, `farmer_plus91_${ts}@test.internal`] }
+      });
+      await DeviceToken.deleteMany({ token: new RegExp(`fcm_device_token_${ts}`) });
+      console.log('  ✓ Temporary test users and device tokens purged cleanly.');
     } catch (cleanupErr) {
       console.warn('  ⚠️ Cleanup warning:', cleanupErr);
     }

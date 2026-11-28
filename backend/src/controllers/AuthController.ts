@@ -72,17 +72,48 @@ export class AuthController {
         });
       }
 
-      // Live MongoDB Mode
+      // Consistent 10-digit phone normalization for storage
+      let normalizedPhone: string | undefined = undefined;
+      if (phone) {
+        const rawPhone = String(phone).trim();
+        const digits = rawPhone.replace(/\D/g, '');
+        normalizedPhone = digits.length >= 10 ? digits.slice(-10) : (digits || undefined);
+      }
+
+      // Live MongoDB Mode - Check for already-registered email
       const userExists = await User.findOne({ email: normalizedEmail });
       if (userExists) {
         return res.status(400).json({ success: false, message: 'Email already registered' });
+      }
+
+      // Check for already-registered mobile number to prevent silent duplicate accounts
+      if (normalizedPhone) {
+        const phoneVariants = [
+          normalizedPhone,
+          `+91${normalizedPhone}`,
+          `+91 ${normalizedPhone}`,
+          `0${normalizedPhone}`,
+          `91${normalizedPhone}`,
+        ];
+        const phoneExists = await User.findOne({
+          $or: [
+            { phone: { $in: phoneVariants } },
+            { phone: new RegExp(`${normalizedPhone}$`) }
+          ]
+        });
+        if (phoneExists) {
+          return res.status(400).json({
+            success: false,
+            message: 'Mobile number is already registered. Please sign in with your mobile number and password.'
+          });
+        }
       }
 
       const user = await User.create({
         name: name ? String(name).trim() : 'User',
         email: normalizedEmail,
         password,
-        phone,
+        phone: normalizedPhone,
         role: safeRole,
         expertProfile: safeRole === 'expert' ? expertProfile : undefined,
         settings: settings || { language: 'en', theme: 'light' },
@@ -152,19 +183,29 @@ export class AuthController {
         return res.status(400).json({ success: false, message: 'Mobile number and password are required' });
       }
 
-      let user = null;
+      let authenticatedUser: any = null;
 
       try {
-        // 1. If identifier contains '@', try email lookup first
         if (rawIdentifier.includes('@')) {
+          // 1. Direct Email Authentication for backward compatibility
           const normalizedEmail = rawIdentifier.toLowerCase();
-          user = await User.findOne({ email: normalizedEmail }).select('+password');
+          const candidate = await User.findOne({ email: normalizedEmail }).select('+password');
+          if (candidate) {
+            const isMatch = await (candidate as any).comparePassword(password);
+            if (isMatch) {
+              authenticatedUser = candidate;
+            }
+          }
         } else {
-          // 2. Mobile number lookup: normalize digits
+          // 2. Mobile Number Authentication: normalize digits
           const cleanDigits = rawIdentifier.replace(/\D/g, '');
           const tenDigits = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : cleanDigits;
 
-          // Build search variants matching various phone formats stored in database
+          if (!tenDigits) {
+            return res.status(400).json({ success: false, message: 'Valid mobile number is required' });
+          }
+
+          // Build all plausible search variants stored in existing records
           const searchVariants = Array.from(new Set([
             rawIdentifier,
             cleanDigits,
@@ -175,27 +216,56 @@ export class AuthController {
             `91${tenDigits}`,
           ])).filter(Boolean);
 
-          // 2a. Query directly by phone field first
-          user = await User.findOne({ phone: { $in: searchVariants } }).select('+password');
+          // Retrieve candidate accounts matching the phone number (primary indexed lookup)
+          let candidateUsers = await User.find({ phone: { $in: searchVariants } })
+            .select('+password')
+            .sort({ lastLogin: -1, updatedAt: -1, createdAt: -1 });
 
-          // 2b. Fallback to email identifier if no phone matched
-          if (!user) {
-            user = await User.findOne({ email: rawIdentifier.toLowerCase() }).select('+password');
+          // Fallback lookup if no indexed match found (catches custom delimiters/formatting in legacy records)
+          if (!candidateUsers || candidateUsers.length === 0) {
+            candidateUsers = await User.find({ phone: new RegExp(`${tenDigits}$`) })
+              .select('+password')
+              .sort({ lastLogin: -1, updatedAt: -1, createdAt: -1 });
+          }
+
+          // Fallback: If no candidate found by phone, check if identifier matches an email directly
+          if (!candidateUsers || candidateUsers.length === 0) {
+            const emailCandidate = await User.findOne({ email: rawIdentifier.toLowerCase() }).select('+password');
+            if (emailCandidate) {
+              candidateUsers = [emailCandidate];
+            }
+          }
+
+          // Verify password against candidate accounts (handles multi-account farmers)
+          for (const candidate of candidateUsers) {
+            try {
+              const isMatch = await (candidate as any).comparePassword(password);
+              if (isMatch) {
+                authenticatedUser = candidate;
+                break;
+              }
+            } catch (pwdErr) {
+              console.warn(`[AuthController.login] Password comparison failed for candidate ${candidate._id}:`, pwdErr);
+            }
           }
         }
       } catch (findErr: any) {
-        console.warn('[AuthController.login] User query lookup caught error:', findErr?.message);
-        user = null;
+        // Distinguish client query CastErrors from database connection/server failures
+        if (findErr?.name === 'CastError') {
+          console.warn('[AuthController.login] Query identifier cast failure:', findErr?.message);
+          authenticatedUser = null;
+        } else {
+          // Report database connectivity or server infrastructure errors
+          console.error('[AuthController.login] Database query error during authentication:', findErr);
+          return next(findErr);
+        }
       }
 
-      if (!user) {
+      if (!authenticatedUser) {
         return res.status(401).json({ success: false, message: 'Invalid mobile number or password' });
       }
 
-      const isMatch = await (user as any).comparePassword(password);
-      if (!isMatch) {
-        return res.status(401).json({ success: false, message: 'Invalid mobile number or password' });
-      }
+      const user = authenticatedUser;
 
       if (user.isBlocked) {
         return res.status(403).json({ success: false, message: 'Account is blocked. Please contact support.' });

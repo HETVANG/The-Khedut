@@ -75,13 +75,17 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      console.warn('[Session Expiry] Token is invalid or expired. Logging out user...');
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      // If we are not on the login or register page already, redirect
-      const path = window.location.pathname;
-      if (!path.includes('/login') && !path.includes('/register')) {
-        window.location.href = '/login';
+      const url = error.config?.url || '';
+      // Only trigger session expiration cleanup if NOT an authentication/login attempt
+      if (!url.includes('/auth/login') && !url.includes('/auth/register')) {
+        console.warn('[Session Expiry] Token is invalid or expired. Logging out user...');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        // If we are not on the login or register page already, redirect
+        const path = window.location.pathname;
+        if (!path.includes('/login') && !path.includes('/register')) {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

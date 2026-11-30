@@ -44,6 +44,9 @@ export const errorHandler = (
     } else if (err.kind === 'number' || err.path === 'number') {
       message = 'Invalid numeric parameter format.';
       userMessage = 'Please provide a valid numeric value.';
+    } else if (req.originalUrl?.includes('/auth/') || req.path?.includes('/auth/')) {
+      message = 'Invalid authentication parameters provided.';
+      userMessage = 'Please verify your mobile number and credentials.';
     } else {
       message = 'Invalid resource identifier format.';
       userMessage = 'The requested item identifier is invalid.';

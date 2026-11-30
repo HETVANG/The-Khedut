@@ -83,53 +83,81 @@ export class AuthController {
 
       // Check for already-registered email only if email was provided
       if (normalizedEmail) {
-        const userExists = await User.findOne({ email: normalizedEmail });
-        if (userExists) {
-          return res.status(400).json({ success: false, message: 'Email already registered' });
+        try {
+          const userExists = await User.findOne({ email: normalizedEmail });
+          if (userExists) {
+            return res.status(400).json({ success: false, message: 'Email already registered' });
+          }
+        } catch (findErr: any) {
+          if (findErr?.name === 'CastError') {
+            console.warn('[AuthController.register] Email duplicate lookup cast failure:', findErr?.message);
+          } else {
+            throw findErr;
+          }
         }
       }
 
       // Check for already-registered mobile number to prevent silent duplicate accounts
       if (normalizedPhone) {
-        const phoneVariants = [
-          normalizedPhone,
-          `+91${normalizedPhone}`,
-          `+91 ${normalizedPhone}`,
-          `0${normalizedPhone}`,
-          `91${normalizedPhone}`,
-        ];
-        const phoneExists = await User.findOne({
-          $or: [
-            { phone: { $in: phoneVariants } },
-            { phone: new RegExp(`${normalizedPhone}$`) }
-          ]
-        });
-        if (phoneExists) {
-          return res.status(400).json({
-            success: false,
-            message: 'Mobile number is already registered. Please sign in with your mobile number and password.'
+        try {
+          const phoneVariants = [
+            normalizedPhone,
+            `+91${normalizedPhone}`,
+            `+91 ${normalizedPhone}`,
+            `0${normalizedPhone}`,
+            `91${normalizedPhone}`,
+          ];
+          const phoneExists = await User.findOne({
+            $or: [
+              { phone: { $in: phoneVariants } },
+              { phone: new RegExp(`${normalizedPhone}$`) }
+            ]
           });
+          if (phoneExists) {
+            return res.status(400).json({
+              success: false,
+              message: 'Mobile number is already registered. Please sign in with your mobile number and password.'
+            });
+          }
+        } catch (findErr: any) {
+          if (findErr?.name === 'CastError') {
+            console.warn('[AuthController.register] Phone duplicate lookup cast failure:', findErr?.message);
+          } else {
+            throw findErr;
+          }
         }
       }
 
-      const user = await User.create({
-        name: name ? String(name).trim() : 'User',
-        email: normalizedEmail,
-        password,
-        phone: normalizedPhone,
-        role: safeRole,
-        expertProfile: safeRole === 'expert' ? expertProfile : undefined,
-        settings: settings || { language: 'en', theme: 'light' },
-        farmLocation,
-        marketingConsent: Boolean(req.body.marketingConsent),
-        marketingConsentTimestamp: req.body.marketingConsent ? new Date() : undefined,
-        plan: 'free',
-        subscriptionStatus: 'trialing',
-        subscriptionType: 'trial',
-        trialStartDate: new Date(),
-        trialEndDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-        subscriptionExpiry: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-      });
+      let user;
+      try {
+        user = await User.create({
+          name: name ? String(name).trim() : 'User',
+          email: normalizedEmail,
+          password,
+          phone: normalizedPhone,
+          role: safeRole,
+          expertProfile: safeRole === 'expert' ? expertProfile : undefined,
+          settings: settings || { language: 'en', theme: 'light' },
+          farmLocation,
+          marketingConsent: Boolean(req.body.marketingConsent),
+          marketingConsentTimestamp: req.body.marketingConsent ? new Date() : undefined,
+          plan: 'free',
+          subscriptionStatus: 'trialing',
+          subscriptionType: 'trial',
+          trialStartDate: new Date(),
+          trialEndDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+          subscriptionExpiry: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+        });
+      } catch (createErr: any) {
+        if (createErr?.name === 'CastError') {
+          console.error('[AuthController.register] User creation cast error:', createErr);
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid registration details provided. Please check your mobile number and inputs.'
+          });
+        }
+        throw createErr;
+      }
 
       // Generate unique referral code for the new user immediately
       try {

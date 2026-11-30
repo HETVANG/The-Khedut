@@ -17,6 +17,18 @@
   body.dark {
     @apply bg-dark-950 text-dark-50;
   }
+
+  /* Universal prevention of input/placeholder overflow on mobile screens */
+  input, textarea {
+    min-width: 0;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }
 
 /* Custom Scrollbar Styles */

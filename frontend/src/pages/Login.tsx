@@ -79,21 +79,27 @@ export const Login: React.FC = () => {
         setError(t('auth.timeout_error') || 'Server connection timed out. The server may be waking up from sleep. Please wait a moment and try again.');
       } else if (!err.response) {
         setError(t('auth.network_error') || 'Unable to connect to server. Please verify your internet connection or try again in a few moments.');
-      } else if (
-        err.response?.status === 400 || 
-        err.response?.status === 401 ||
-        err.response?.data?.code === 'INVALID_RESOURCE_IDENTIFIER' || 
-        err.response?.data?.message?.includes('resource identifier') ||
-        err.response?.data?.message?.includes('identifier')
-      ) {
-        const backendMsg = err.response?.data?.message;
-        if (backendMsg && !backendMsg.includes('resource identifier') && !backendMsg.includes('CastError') && backendMsg !== 'Invalid resource identifier format.') {
-          setError(backendMsg);
-        } else {
-          setError(t('auth.invalid_credentials') || 'Invalid mobile number or password.');
-        }
       } else {
-        setError(err.response?.data?.message || t('auth.invalid_credentials') || 'Invalid mobile number or password.');
+        const status = err.response?.status;
+        const data = err.response?.data;
+        const rawMsg = data?.userMessage || data?.message;
+
+        // Never display technical database error messages or CastErrors to users
+        const isTechnicalOrCastError = 
+          !rawMsg ||
+          status === 401 ||
+          data?.code === 'INVALID_RESOURCE_IDENTIFIER' ||
+          typeof rawMsg !== 'string' ||
+          rawMsg.includes('resource identifier') ||
+          rawMsg.includes('CastError') ||
+          rawMsg.includes('identifier format') ||
+          rawMsg.includes('Mongoose');
+
+        if (isTechnicalOrCastError) {
+          setError(t('auth.invalid_credentials') || 'Invalid mobile number or password.');
+        } else {
+          setError(rawMsg);
+        }
       }
     } finally {
       clearTimeout(slowTimer);
@@ -215,7 +221,7 @@ export const Login: React.FC = () => {
               <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1.5">
                 {t('auth.password') || 'Password'}
               </label>
-              <div className="flex h-12 w-full items-center rounded-xl border border-gray-200 bg-white/70 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+              <div className="flex h-12 w-full items-center rounded-xl border border-gray-200 bg-white/70 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
                 <div className="flex h-10 w-7 shrink-0 items-center justify-center text-gray-400 dark:text-dark-500">
                   <Lock size={15} />
                 </div>

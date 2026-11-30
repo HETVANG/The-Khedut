@@ -124,7 +124,23 @@ export const Register: React.FC = () => {
       } else if (!err.response) {
         setError(t('auth.network_error') || 'Unable to connect to server. Please verify your internet connection or try again in a few moments.');
       } else {
-        setError(err.response?.data?.message || 'Registration failed. Please check details.');
+        const data = err.response?.data;
+        const rawMsg = data?.userMessage || data?.message;
+
+        const isTechnicalOrCastError = 
+          !rawMsg ||
+          data?.code === 'INVALID_RESOURCE_IDENTIFIER' ||
+          typeof rawMsg !== 'string' ||
+          rawMsg.includes('resource identifier') ||
+          rawMsg.includes('CastError') ||
+          rawMsg.includes('identifier format') ||
+          rawMsg.includes('Mongoose');
+
+        if (isTechnicalOrCastError) {
+          setError('Please verify your mobile number and details.');
+        } else {
+          setError(rawMsg);
+        }
       }
     } finally {
       clearTimeout(slowTimer);
@@ -245,7 +261,7 @@ export const Register: React.FC = () => {
               <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
                 {t('auth.password') || 'Create Password'}
               </label>
-              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
                 <div className="flex h-10 w-7 shrink-0 items-center justify-center text-gray-400 dark:text-dark-500">
                   <Lock size={15} />
                 </div>

@@ -44,8 +44,14 @@ export const errorHandler = (
     } else if (err.kind === 'number' || err.path === 'number') {
       message = 'Invalid numeric parameter format.';
       userMessage = 'Please provide a valid numeric value.';
-    } else if (req.originalUrl?.includes('/auth/') || req.path?.includes('/auth/')) {
-      message = 'Invalid authentication parameters provided.';
+    } else if (
+      req.originalUrl?.includes('/auth') || 
+      req.baseUrl?.includes('/auth') || 
+      req.path?.includes('/auth') ||
+      req.path?.includes('/login') ||
+      req.path?.includes('/register')
+    ) {
+      message = 'Invalid mobile number or credentials format.';
       userMessage = 'Please verify your mobile number and credentials.';
     } else {
       message = 'Invalid resource identifier format.';

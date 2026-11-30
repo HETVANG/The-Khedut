@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { Sprout, User, Mail, Lock, Phone, UserCheck, Stethoscope, Briefcase, IndianRupee, AlertCircle, Loader2 } from 'lucide-react';
+import { Sprout, User, Eye, EyeOff, Lock, Phone, UserCheck, Stethoscope, Briefcase, IndianRupee, AlertCircle, Loader2 } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -30,8 +30,8 @@ export const Register: React.FC = () => {
 
   const [role, setRole] = useState<'farmer' | 'expert'>('farmer');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
   
   const refParam = searchParams.get('ref');
@@ -64,12 +64,29 @@ export const Register: React.FC = () => {
     e.preventDefault();
     if (loading) return;
 
-    if (password.length < 6) {
+    setError('');
+
+    const cleanDigits = phone.replace(/\D/g, '');
+    const normalizedPhone = cleanDigits.startsWith('91') && cleanDigits.length === 12
+      ? cleanDigits.slice(2)
+      : cleanDigits.replace(/^0+/, '');
+
+    if (!normalizedPhone) {
+      setError(t('auth.mobile_required') || 'Please enter your mobile number.');
+      return;
+    }
+
+    const indianMobileRegex = /^[6-9]\d{9}$/;
+    if (!indianMobileRegex.test(normalizedPhone)) {
+      setError(t('auth.invalid_mobile') || 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).');
+      return;
+    }
+
+    if (!password || password.length < 6) {
       setError(t('auth.passwordTooShort') || 'Password must be at least 6 characters long');
       return;
     }
 
-    setError('');
     setLoading(true);
     setSlowNotice(false);
 
@@ -79,10 +96,9 @@ export const Register: React.FC = () => {
     }, 2500);
 
     const payload: any = {
-      name,
-      email,
+      name: name.trim(),
+      phone: normalizedPhone,
       password,
-      phone,
       role,
       referralCode: referralCode ? referralCode.trim() : undefined,
       marketingConsent,
@@ -194,39 +210,33 @@ export const Register: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
-                {t('auth.email') || 'Email Address'}
-              </label>
-              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-4 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-transparent focus-within:ring-2 focus-within:ring-brand-500">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center text-gray-400">
-                  <Mail size={16} />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@farm.com"
-                  className="h-full flex-1 border-0 bg-transparent py-0 pl-2 pr-3 text-sm leading-6 text-gray-700 outline-none placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
                 {t('auth.phone') || 'Mobile Number'}
               </label>
-              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-4 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-transparent focus-within:ring-2 focus-within:ring-brand-500">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center text-gray-400">
-                  <Phone size={16} />
+              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
+                <div className="flex items-center gap-1.5 pr-2 mr-1 border-r border-gray-200 dark:border-dark-700 text-xs font-bold text-slate-700 dark:text-dark-300 select-none shrink-0">
+                  <Phone size={14} className="text-gray-400 dark:text-dark-500 shrink-0" />
+                  <span className="text-xs">🇮🇳 +91</span>
                 </div>
                 <input
                   type="tel"
                   required
-                  maxLength={10}
+                  autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                  placeholder="9876543210"
-                  className="h-full flex-1 border-0 bg-transparent py-0 pl-2 pr-3 text-sm leading-6 text-gray-700 outline-none placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600"
+                  onChange={(e) => {
+                    let val = e.target.value;
+                    if (val.startsWith('+91')) {
+                      val = val.slice(3).trim();
+                    } else if (val.startsWith('91') && val.length > 10) {
+                      val = val.slice(2).trim();
+                    }
+                    val = val.replace(/\D/g, '');
+                    val = val.replace(/^0+/, '');
+                    if (val.length <= 10) {
+                      setPhone(val);
+                    }
+                  }}
+                  placeholder="10-digit mobile number"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent py-0 px-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600 font-medium tracking-wide truncate"
                 />
               </div>
             </div>
@@ -235,19 +245,27 @@ export const Register: React.FC = () => {
               <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
                 {t('auth.password') || 'Create Password'}
               </label>
-              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-4 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-transparent focus-within:ring-2 focus-within:ring-brand-500">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center text-gray-400">
-                  <Lock size={16} />
+              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+                <div className="flex h-10 w-7 shrink-0 items-center justify-center text-gray-400 dark:text-dark-500">
+                  <Lock size={15} />
                 </div>
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-full flex-1 border-0 bg-transparent py-0 pl-2 pr-3 text-sm leading-6 text-gray-700 outline-none placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600"
+                  placeholder="At least 6 characters"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent py-0 px-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="flex h-10 w-8 shrink-0 items-center justify-center text-gray-400 hover:text-gray-600 dark:text-dark-500 dark:hover:text-dark-300 focus:outline-none transition-colors"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
             </div>
 

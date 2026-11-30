@@ -26,7 +26,30 @@ const validateLoginBody = (req: Request, res: Response, next: NextFunction) => {
   next();
 };
 
-router.post('/register', authLimiter, validateBody(['name', 'email', 'password']), AuthController.register);
+// Validate registration body: requires name, password, and mobile number (with email as legacy fallback)
+const validateRegisterBody = (req: Request, res: Response, next: NextFunction) => {
+  const { name, password, phone, mobile, email } = req.body;
+  const missingFields: string[] = [];
+  if (!name || (typeof name === 'string' && !name.trim())) {
+    missingFields.push('name');
+  }
+  const identifier = phone || mobile || email;
+  if (!identifier || (typeof identifier === 'string' && !identifier.trim())) {
+    missingFields.push('phone');
+  }
+  if (!password || (typeof password === 'string' && !password.trim())) {
+    missingFields.push('password');
+  }
+  if (missingFields.length > 0) {
+    return res.status(400).json({
+      success: false,
+      message: `Missing required fields: ${missingFields.join(', ')}`,
+    });
+  }
+  next();
+};
+
+router.post('/register', authLimiter, validateRegisterBody, AuthController.register);
 router.post('/login', authLimiter, validateLoginBody, AuthController.login);
 
 // Legal & Privacy Compliance routes (User Rights, DPDP Act 2023, Play Store Deletion)

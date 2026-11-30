@@ -648,7 +648,7 @@
     "connecting_server": "Connecting to secure agricultural server, please wait...",
     "network_error": "Network error. Please verify your internet connection.",
     "timeout_error": "Server connection timed out. Please check your network and try again.",
-    "invalid_credentials": "Invalid email or password.",
+    "invalid_credentials": "Invalid mobile number or password.",
     "referral_code": "Referral Code (Optional)",
     "referral_code_placeholder": "e.g. TK-6BF912",
     "referral_applied": "Referral Code Applied"

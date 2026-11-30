@@ -160,7 +160,7 @@ async function runAuthCorsVerification() {
       throw new Error(`Test 4 Failed: Expected 400 for missing email and password, got: ${resPostReg.status}`);
     }
     const regJson = JSON.parse(resPostReg.body);
-    if (!regJson.message?.includes('email') || !regJson.message?.includes('password')) {
+    if (!regJson.message?.includes('password') || (!regJson.message?.includes('phone') && !regJson.message?.includes('email'))) {
       throw new Error(`Test 4 Failed: Expected message indicating missing fields: ${resPostReg.body}`);
     }
     console.log(`  ✓ Test 4 Passed: POST /api/auth/register returns CORS headers and validation response: ${regJson.message}`);

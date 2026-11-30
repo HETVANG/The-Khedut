@@ -61,8 +61,8 @@ const mapUserPayload = (user: any) => {
 export class AuthController {
   static async register(req: Request, res: Response, next: NextFunction) {
     try {
-      const { name, email, password, phone, settings, farmLocation, expertProfile, referralCode } = req.body;
-      const normalizedEmail = email ? String(email).trim().toLowerCase() : '';
+      const { name, email, password, phone, mobile, settings, farmLocation, expertProfile, referralCode } = req.body;
+      const normalizedEmail = email && typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : undefined;
       const safeRole = (req.body.role === 'farmer' || req.body.role === 'expert') ? req.body.role : 'user';
 
       if (!password || typeof password !== 'string' || password.length < 6) {
@@ -74,16 +74,19 @@ export class AuthController {
 
       // Consistent 10-digit phone normalization for storage
       let normalizedPhone: string | undefined = undefined;
-      if (phone) {
-        const rawPhone = String(phone).trim();
+      const rawPhoneInput = phone || mobile;
+      if (rawPhoneInput) {
+        const rawPhone = String(rawPhoneInput).trim();
         const digits = rawPhone.replace(/\D/g, '');
         normalizedPhone = digits.length >= 10 ? digits.slice(-10) : (digits || undefined);
       }
 
-      // Live MongoDB Mode - Check for already-registered email
-      const userExists = await User.findOne({ email: normalizedEmail });
-      if (userExists) {
-        return res.status(400).json({ success: false, message: 'Email already registered' });
+      // Check for already-registered email only if email was provided
+      if (normalizedEmail) {
+        const userExists = await User.findOne({ email: normalizedEmail });
+        if (userExists) {
+          return res.status(400).json({ success: false, message: 'Email already registered' });
+        }
       }
 
       // Check for already-registered mobile number to prevent silent duplicate accounts

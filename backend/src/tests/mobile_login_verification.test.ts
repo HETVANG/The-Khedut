@@ -83,6 +83,8 @@ async function runMobileLoginVerification() {
 
   let createdUserId: string | null = null;
   let authToken: string | null = null;
+  let testPhone3: string = '';
+  let mobileOnlyPhone: string = '';
 
   try {
     // --------------------------------------------------------------------------
@@ -354,7 +356,7 @@ async function runMobileLoginVerification() {
     // --------------------------------------------------------------------------
     testCount++;
     console.log('[TEST 12] Testing account stored with +91 logging in with plain 10 digits...');
-    const testPhone3 = '97777' + String(ts).slice(-5);
+    testPhone3 = '97777' + String(ts).slice(-5);
     const testEmail3 = `farmer_plus91_${ts}@test.internal`;
     const testPassword3 = 'Plus91Password@789';
     let createdUserId3: string | null = null;
@@ -386,6 +388,73 @@ async function runMobileLoginVerification() {
     console.log('  ✓ Test 12 Passed: Account stored with +91 in DB logged in with plain 10 digits successfully.');
     passCount++;
 
+    // --------------------------------------------------------------------------
+    // TEST 13: Register new farmer using ONLY mobile number and password (NO email)
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 13] Testing farmer registration with ONLY mobile number and password (no email)...');
+    mobileOnlyPhone = '96666' + String(ts).slice(-5);
+    const mobileOnlyPassword = 'MobileOnlyPass@2026';
+
+    const mobileOnlyReg = await testRequest(testServer, port, '/api/auth/register', 'POST', {
+      name: 'Suresh Patel (Mobile Only)',
+      phone: mobileOnlyPhone,
+      password: mobileOnlyPassword,
+      role: 'farmer',
+    });
+
+    if (mobileOnlyReg.status !== 201 || !mobileOnlyReg.body.success || !mobileOnlyReg.body.token) {
+      throw new Error(`Test 13 Failed: Mobile-only registration failed: ${JSON.stringify(mobileOnlyReg.body)}`);
+    }
+    const mobileOnlyUserId = mobileOnlyReg.body.user.id;
+
+    // Verify login with this mobile-only account
+    const mobileOnlyLogin = await testRequest(testServer, port, '/api/auth/login', 'POST', {
+      phone: mobileOnlyPhone,
+      password: mobileOnlyPassword,
+    });
+
+    if (mobileOnlyLogin.status !== 200 || !mobileOnlyLogin.body.success || mobileOnlyLogin.body.user.id !== mobileOnlyUserId) {
+      throw new Error(`Test 13 Failed: Login with mobile-only account failed: ${JSON.stringify(mobileOnlyLogin.body)}`);
+    }
+    console.log('  ✓ Test 13 Passed: Successfully registered and logged in with ONLY mobile number and password (no email).');
+    passCount++;
+
+    // --------------------------------------------------------------------------
+    // TEST 14: Duplicate mobile-only registration rejection
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 14] Testing duplicate rejection for mobile-only registration...');
+    const dupMobileOnlyReg = await testRequest(testServer, port, '/api/auth/register', 'POST', {
+      name: 'Duplicate Suresh',
+      phone: mobileOnlyPhone,
+      password: 'AnotherPassword@123',
+      role: 'farmer',
+    });
+
+    if (dupMobileOnlyReg.status !== 400 || !dupMobileOnlyReg.body.message?.includes('already registered')) {
+      throw new Error(`Test 14 Failed: Expected 400 duplicate mobile error, got: ${JSON.stringify(dupMobileOnlyReg.body)}`);
+    }
+    console.log('  ✓ Test 14 Passed: Duplicate registration with same mobile number rejected (400).');
+    passCount++;
+
+    // --------------------------------------------------------------------------
+    // TEST 15: Registration without mobile number or email rejection
+    // --------------------------------------------------------------------------
+    testCount++;
+    console.log('[TEST 15] Testing registration without mobile number or email...');
+    const missingContactReg = await testRequest(testServer, port, '/api/auth/register', 'POST', {
+      name: 'No Contact User',
+      password: 'SomePassword@123',
+      role: 'farmer',
+    });
+
+    if (missingContactReg.status !== 400) {
+      throw new Error(`Test 15 Failed: Expected 400 for missing contact identifier, got: ${missingContactReg.status}`);
+    }
+    console.log('  ✓ Test 15 Passed: Registration without mobile number rejected with 400.');
+    passCount++;
+
     console.log('\n================================================================');
     console.log(`  ALL MOBILE LOGIN TESTS PASSED: ${passCount}/${testCount} (100%)`);
     console.log('================================================================\n');
@@ -396,7 +465,10 @@ async function runMobileLoginVerification() {
     console.log('[CLEANUP] Cleaning up test records from database...');
     try {
       await User.deleteMany({
-        email: { $in: [testEmail, `farmer_mobile_2_${ts}@test.internal`, `farmer_plus91_${ts}@test.internal`] }
+        $or: [
+          { email: { $in: [testEmail, `farmer_mobile_2_${ts}@test.internal`, `farmer_plus91_${ts}@test.internal`] } },
+          { phone: { $in: [testPhone, testPhone3, '96666' + String(ts).slice(-5)] } }
+        ]
       });
       await DeviceToken.deleteMany({ token: new RegExp(`fcm_device_token_${ts}`) });
       console.log('  ✓ Temporary test users and device tokens purged cleanly.');

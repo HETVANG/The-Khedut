@@ -648,7 +648,7 @@
     "connecting_server": "सुरक्षित कृषि सर्वर से जुड़ रहे हैं, कृपया प्रतीक्षा करें...",
     "network_error": "नेटवर्क त्रुटि। कृपया अपना इंटरनेट कनेक्शन जांचें।",
     "timeout_error": "सर्वर कनेक्शन टाइमआउट हुआ। कृपया पुनः प्रयास करें।",
-    "invalid_credentials": "अमान्य ईमेल या पासवर्ड।",
+    "invalid_credentials": "ਗਲਤ ਮੋਬਾਈਲ ਨੰਬਰ ਜਾਂ ਪਾਸਵਰਡ।",
     "referral_code": "ਰੈਫਰਲ ਕੋਡ (ਵਿਕਲਪਿਕ)",
     "referral_code_placeholder": "ਉਦਾ. TK-6BF912",
     "referral_applied": "ਰੈਫਰਲ ਕੋਡ ਲਾਗੂ ਹੋਇਆ"

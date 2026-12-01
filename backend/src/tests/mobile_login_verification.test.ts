@@ -11,6 +11,7 @@ import http from 'http';
 import mongoose from 'mongoose';
 process.env.NODE_ENV = 'test';
 import app from '../app';
+import { connectDB } from '../config/db';
 import { User } from '../models/User';
 import { DeviceToken } from '../models/DeviceToken';
 
@@ -69,7 +70,7 @@ async function runMobileLoginVerification() {
   }
 
   if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(mongoUri);
+    await connectDB();
   }
 
   const testServer = http.createServer(app);

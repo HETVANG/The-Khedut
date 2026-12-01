@@ -94,20 +94,20 @@ function resolveNotificationRoute(data: Record<string, any> = {}): string | null
   if (data.route && typeof data.route === 'string') return data.route;
   if (data.path && typeof data.path === 'string') return data.path;
 
-  // Infer route from notification type
+  // Infer route from notification type (must match exact App.tsx routes)
   switch (data.type) {
     case 'weather':
       return '/weather';
     case 'disease':
-      return '/disease-detection';
+      return '/disease';
     case 'market':
       return '/market';
     case 'scheme':
       return '/schemes';
     case 'crop_lifecycle':
-      return '/crop-lifecycle';
+      return '/crop-cycles';
     case 'irrigation':
-      return '/smart-irrigation';
+      return '/irrigation';
     case 'copilot':
     case 'chat':
       return '/copilot';

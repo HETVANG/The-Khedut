@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Building2, User, ChevronDown, Plus, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { api } from '../services/api';
 
 interface OrganizationItem {
   id: string;
@@ -26,12 +27,10 @@ export const WorkspaceSwitcher: React.FC = () => {
       const token = localStorage.getItem('token');
       if (!token) return;
 
-      const res = await fetch('/api/organizations', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
+      const res = await api.get('/organizations');
+      const data = res.data;
 
-      if (data.success && Array.isArray(data.data)) {
+      if (data?.success && Array.isArray(data.data)) {
         setOrganizations(data.data);
       }
     } catch (err) {

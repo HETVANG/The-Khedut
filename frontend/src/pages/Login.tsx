@@ -138,12 +138,17 @@ export const Login: React.FC = () => {
           <div className="flex flex-col items-center text-center select-none mb-6">
             {/* 1. Official The Khedut logo artwork */}
             <div className="flex items-center justify-center mb-2">
-              <img
-                src="/brand/the-khedut-symbol.png"
-                alt="The Khedut"
-                className="h-16 sm:h-20 w-auto object-contain shrink-0 transition-transform duration-200"
-                loading="eager"
-              />
+              <picture className="flex items-center justify-center">
+                <source srcSet="/brand/the-khedut-symbol.webp" type="image/webp" />
+                <img
+                  src="/brand/the-khedut-symbol.png"
+                  alt="The Khedut"
+                  className="h-16 sm:h-20 w-auto object-contain shrink-0 transition-transform duration-200"
+                  loading="eager"
+                  width={760}
+                  height={425}
+                />
+              </picture>
             </div>
 
             {/* 2. The Khedut brand name */}

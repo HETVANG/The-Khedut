@@ -196,12 +196,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
           tabIndex={0}
           title="Return to Dashboard"
         >
-          <img
-            src="/brand/the-khedut-symbol.png"
-            alt="The Khedut"
-            className="w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 object-contain shrink-0"
-            loading="eager"
-          />
+          <picture className="w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center">
+            <source srcSet="/brand/the-khedut-symbol.webp" type="image/webp" />
+            <img
+              src="/brand/the-khedut-symbol.png"
+              alt="The Khedut"
+              className="w-full h-full object-contain"
+              loading="eager"
+              width={760}
+              height={425}
+            />
+          </picture>
 
           {/* Brand Typography & Tagline */}
           <div className="flex flex-col text-left leading-none min-w-0">

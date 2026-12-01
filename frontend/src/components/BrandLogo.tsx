@@ -73,12 +73,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   if (variant === 'symbol') {
     return (
       <div className={`relative flex items-center justify-center shrink-0 ${symbolSizes[size]} select-none ${className}`}>
-        <img
-          src="/brand/the-khedut-symbol.png"
-          alt="The Khedut"
-          className="w-full h-full object-contain"
-          loading="eager"
-        />
+        <picture className="w-full h-full flex items-center justify-center">
+          <source srcSet="/brand/the-khedut-symbol.webp" type="image/webp" />
+          <img
+            src="/brand/the-khedut-symbol.png"
+            alt="The Khedut"
+            className="w-full h-full object-contain"
+            loading="eager"
+            width={760}
+            height={425}
+          />
+        </picture>
       </div>
     );
   }
@@ -88,12 +93,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       {/* Precision Cropped Symbol from Master Artwork */}
       <div className={`relative flex items-center justify-center shrink-0 ${symbolSizes[size]}`}>
-        <img
-          src="/brand/the-khedut-symbol.png"
-          alt="The Khedut"
-          className="w-full h-full object-contain"
-          loading="eager"
-        />
+        <picture className="w-full h-full flex items-center justify-center">
+          <source srcSet="/brand/the-khedut-symbol.webp" type="image/webp" />
+          <img
+            src="/brand/the-khedut-symbol.png"
+            alt="The Khedut"
+            className="w-full h-full object-contain"
+            loading="eager"
+            width={760}
+            height={425}
+          />
+        </picture>
       </div>
 
       {/* Typography Text block */}

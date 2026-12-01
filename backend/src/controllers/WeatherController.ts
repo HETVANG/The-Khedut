@@ -30,18 +30,16 @@ export class WeatherController {
         lang as string
       );
 
-      // Save weather history logs to MongoDB
-      try {
-        await WeatherHistory.create({
-          latitude: numLat,
-          longitude: numLon,
-          temp: weather.current?.temp || 0,
-          humidity: weather.current?.humidity || 0,
-          description: weather.current?.description || ''
-        });
-      } catch (logErr) {
+      // Asynchronously log weather history without blocking the HTTP response
+      WeatherHistory.create({
+        latitude: numLat,
+        longitude: numLon,
+        temp: weather.current?.temp || 0,
+        humidity: weather.current?.humidity || 0,
+        description: weather.current?.description || ''
+      }).catch((logErr) => {
         console.warn('[Weather Log Warning] Failed to log query:', logErr);
-      }
+      });
 
       return res.json({
         success: true,

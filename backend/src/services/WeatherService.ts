@@ -113,24 +113,35 @@ export class WeatherService {
     const validLat = this.validateNumeric(lat, -90, 90, 20.5937);
     const validLon = this.validateNumeric(lon, -180, 180, 78.9629);
 
+    // Round coordinates to 2 decimal places (~1.1 km grid resolution) for agricultural cluster caching
+    const gridLat = Math.round(validLat * 100) / 100;
+    const gridLon = Math.round(validLon * 100) / 100;
+
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     const nowIso = new Date().toISOString();
     
-    // 1. Query Cache if DB online
+    // 1. Query Cache if DB online (using regional cluster grid coordinates)
     if (mongoose.connection.readyState === 1) {
       try {
         const cached = await Weather.findOne({
-          latitude: validLat,
-          longitude: validLon,
+          latitude: gridLat,
+          longitude: gridLon,
           updatedAt: { $gte: oneHourAgo }
         });
 
         if (cached && cached.forecastData) {
-          console.log(`[Weather Service] Cache Hit for coordinates (${validLat}, ${validLon})`);
-          const weatherData = cached.forecastData as WeatherData;
-          weatherData.freshness = 'CACHED';
-          weatherData.fetchedAt = nowIso;
-          return weatherData;
+          console.log(`[Weather Service] Cache Hit for grid coordinates (${gridLat}, ${gridLon})`);
+          const cachedData = cached.forecastData as WeatherData;
+          const cur = cachedData.current || { temp: 25, humidity: 50, windSpeed: 5, rainProb: 15, aqi: 45, condition: 'Clear', description: 'Clear sky' };
+          const localizedAlerts = this.computeAlerts(cur.temp, cur.windSpeed, cur.humidity, cur.rainProb, language);
+          const localizedAdvice = this.generateAiWeatherAdvice(cur.temp, cur.condition, localizedAlerts, language);
+          return {
+            ...cachedData,
+            alerts: localizedAlerts,
+            aiAdvice: localizedAdvice,
+            freshness: 'CACHED',
+            fetchedAt: nowIso
+          };
         }
       } catch (dbError) {
         console.warn(`[Weather Cache Warning] Cache query notice: ${dbError}`);
@@ -291,12 +302,12 @@ export class WeatherService {
       }
     }
 
-    // Cache the result in MongoDB if DB is online
+    // Cache the result in MongoDB using grid coordinates so nearby farms share the cache
     if (mongoose.connection.readyState === 1) {
       try {
         await Weather.findOneAndUpdate(
-          { latitude: validLat, longitude: validLon },
-          { latitude: validLat, longitude: validLon, forecastData: weatherResult },
+          { latitude: gridLat, longitude: gridLon },
+          { latitude: gridLat, longitude: gridLon, forecastData: weatherResult },
           { upsert: true, new: true, setDefaultsOnInsert: true }
         );
       } catch (saveError) {

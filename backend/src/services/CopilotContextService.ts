@@ -181,7 +181,7 @@ export class CopilotContextService {
       missingFields.push('farmRecord');
     }
 
-    // 3. Fetch Soil Analysis
+    // 3. Independent telemetry variables
     let soilData = {
       available: false,
       ph: null as number | null,
@@ -192,26 +192,6 @@ export class CopilotContextService {
       lastTestedDate: null as Date | null
     };
 
-    try {
-      const latestSoil = await SoilAnalysis.findOne({ user: userId }).sort({ createdAt: -1 }).lean();
-      if (latestSoil) {
-        soilData = {
-          available: true,
-          ph: (latestSoil as any).pH ?? (latestSoil as any).ph ?? null,
-          nitrogen: (latestSoil as any).N ?? (latestSoil as any).nitrogen ?? null,
-          phosphorus: (latestSoil as any).P ?? (latestSoil as any).phosphorus ?? null,
-          potassium: (latestSoil as any).K ?? (latestSoil as any).potassium ?? null,
-          organicMatter: (latestSoil as any).organicCarbon ?? (latestSoil as any).organicMatter ?? null,
-          lastTestedDate: (latestSoil as any).createdAt || null
-        };
-      } else {
-        missingFields.push('soilAnalysis');
-      }
-    } catch {
-      missingFields.push('soilAnalysis');
-    }
-
-    // 4. Fetch Weather Information
     let weatherData = {
       available: false,
       tempCelsius: null as number | null,
@@ -222,62 +202,12 @@ export class CopilotContextService {
       forecastSummary: null as string | null
     };
 
-    if (lat !== null && lng !== null) {
-      try {
-        const liveWeather = await WeatherService.getWeatherData(lat, lng);
-        if (liveWeather) {
-          weatherData = {
-            available: true,
-            tempCelsius: liveWeather.current?.temp ?? null,
-            condition: liveWeather.current?.condition ?? null,
-            humidity: liveWeather.current?.humidity ?? null,
-            rainProbability: liveWeather.current?.rainProb ?? null,
-            windSpeed: liveWeather.current?.windSpeed ?? null,
-            forecastSummary: liveWeather.forecast?.[0]?.condition || liveWeather.current?.condition || null
-          };
-        }
-      } catch {
-        missingFields.push('weatherLive');
-      }
-    } else {
-      missingFields.push('locationCoordinates');
-    }
-
-    // 5. Fetch Disease History
     let diseaseData = {
       available: false,
       recentScansCount: 0,
       latestDiagnosis: null as any
     };
 
-    try {
-      const scansCount = await DiseaseHistory.countDocuments({ user: userId });
-      const latestDisease = await DiseaseHistory.findOne({ user: userId }).sort({ createdAt: -1 }).lean();
-      if (latestDisease) {
-        diseaseData = {
-          available: true,
-          recentScansCount: scansCount,
-          latestDiagnosis: {
-            crop: (latestDisease as any).crop || (latestDisease as any).cropName || primaryCropName,
-            disease: (latestDisease as any).diseaseName || 'Unknown Disease',
-            condition: (latestDisease as any).condition || 'POSSIBLE_DISEASE',
-            severity: (latestDisease as any).severity || 'moderate',
-            confidence: (latestDisease as any).confidenceScore || 0.85,
-            symptoms: (latestDisease as any).symptoms || [],
-            recommendedActions: (latestDisease as any).recommendedActions || [],
-            followUpDate: (latestDisease as any).followUpDate || null,
-            followUpStatus: (latestDisease as any).followUpStatus || 'none',
-            date: (latestDisease as any).createdAt || null
-          }
-        };
-      } else {
-        missingFields.push('diseaseHistory');
-      }
-    } catch {
-      missingFields.push('diseaseHistory');
-    }
-
-    // 6. Fetch Market Prices
     let marketData = {
       available: false,
       commodity: primaryCropName,
@@ -290,81 +220,172 @@ export class CopilotContextService {
       lastUpdated: null as Date | null
     };
 
-    try {
-      const marketPriceRec = await MarketPrice.findOne({
-        crop: new RegExp(primaryCropName, 'i')
-      }).sort({ lastUpdated: -1 }).lean();
-
-      if (marketPriceRec) {
-        marketData = {
-          available: true,
-          commodity: marketPriceRec.crop,
-          avgPrice: marketPriceRec.avgPrice || marketPriceRec.modalPrice || null,
-          minPrice: marketPriceRec.minPrice || null,
-          maxPrice: marketPriceRec.maxPrice || null,
-          marketName: marketPriceRec.market || marketPriceRec.district || null,
-          trend: 'RISING', // Default recent trend indicator
-          unit: marketPriceRec.unit || 'Qtl',
-          lastUpdated: marketPriceRec.lastUpdated || null
-        };
-      } else {
-        missingFields.push('marketPrice');
-      }
-    } catch {
-      missingFields.push('marketPrice');
-    }
-
-    // 7. Fetch Active Crop Cycles
     let activeCycles: any[] = [];
-    try {
-      const activeCycleDocs = await CropCycle.find({ user: userId, status: 'ACTIVE' }).lean();
-      activeCycles = activeCycleDocs.map((c: any) => ({
-        id: c._id.toString(),
-        cropName: c.cropName,
-        variety: c.variety,
-        fieldName: c.fieldName || 'Main Field',
-        currentStage: c.currentStage,
-        plantingDate: c.plantingDate,
-        expectedHarvestDate: c.expectedHarvestDate
-      }));
-    } catch {
-      // Ignore if fetch fails
-    }
-
-    // 8. Fetch Agents Summary & Recent Insights
     let agentSummary = {
       activeAgentsCount: 5,
       pendingApprovalsCount: 0,
       recentInsights: [] as any[]
     };
-    try {
-      const pendingCount = await FarmTask.countDocuments({ user: userId, status: 'WAITING_APPROVAL' });
-      const recentActivities = await AgentActivity.find({ user: userId })
-        .sort({ createdAt: -1 })
-        .limit(3)
-        .lean();
-
-      agentSummary = {
-        activeAgentsCount: 5,
-        pendingApprovalsCount: pendingCount,
-        recentInsights: recentActivities.map((a: any) => ({
-          agentType: a.agentType,
-          observation: a.observation,
-          reasoningSummary: a.reasoningSummary,
-          status: a.status
-        }))
-      };
-    } catch {
-      // Ignore if fetch fails
-    }
-
-    // 9. Fetch Regional Context
     let regionalContext: NormalizedRegionalContext | undefined;
-    try {
-      regionalContext = await RegionalContextService.getRegionalContext(userId, targetFarmId);
-    } catch {
-      // Ignore if fetch fails
-    }
+
+    // Parallelize independent telemetry queries (Soil, Weather, Disease, Market, Cycles, Agents, Regional)
+    const soilPromise = (async () => {
+      try {
+        const latestSoil = await SoilAnalysis.findOne({ user: userId }).sort({ createdAt: -1 }).lean();
+        if (latestSoil) {
+          soilData = {
+            available: true,
+            ph: (latestSoil as any).pH ?? (latestSoil as any).ph ?? null,
+            nitrogen: (latestSoil as any).N ?? (latestSoil as any).nitrogen ?? null,
+            phosphorus: (latestSoil as any).P ?? (latestSoil as any).phosphorus ?? null,
+            potassium: (latestSoil as any).K ?? (latestSoil as any).potassium ?? null,
+            organicMatter: (latestSoil as any).organicCarbon ?? (latestSoil as any).organicMatter ?? null,
+            lastTestedDate: (latestSoil as any).createdAt || null
+          };
+        } else {
+          missingFields.push('soilAnalysis');
+        }
+      } catch {
+        missingFields.push('soilAnalysis');
+      }
+    })();
+
+    const weatherPromise = (async () => {
+      if (lat !== null && lng !== null) {
+        try {
+          const liveWeather = await WeatherService.getWeatherData(lat, lng);
+          if (liveWeather) {
+            weatherData = {
+              available: true,
+              tempCelsius: liveWeather.current?.temp ?? null,
+              condition: liveWeather.current?.condition ?? null,
+              humidity: liveWeather.current?.humidity ?? null,
+              rainProbability: liveWeather.current?.rainProb ?? null,
+              windSpeed: liveWeather.current?.windSpeed ?? null,
+              forecastSummary: liveWeather.forecast?.[0]?.condition || liveWeather.current?.condition || null
+            };
+          }
+        } catch {
+          missingFields.push('weatherLive');
+        }
+      } else {
+        missingFields.push('locationCoordinates');
+      }
+    })();
+
+    const diseasePromise = (async () => {
+      try {
+        const [scansCount, latestDisease] = await Promise.all([
+          DiseaseHistory.countDocuments({ user: userId }),
+          DiseaseHistory.findOne({ user: userId }).sort({ createdAt: -1 }).lean()
+        ]);
+        if (latestDisease) {
+          diseaseData = {
+            available: true,
+            recentScansCount: scansCount,
+            latestDiagnosis: {
+              crop: (latestDisease as any).crop || (latestDisease as any).cropName || primaryCropName,
+              disease: (latestDisease as any).diseaseName || 'Unknown Disease',
+              condition: (latestDisease as any).condition || 'POSSIBLE_DISEASE',
+              severity: (latestDisease as any).severity || 'moderate',
+              confidence: (latestDisease as any).confidenceScore || 0.85,
+              symptoms: (latestDisease as any).symptoms || [],
+              recommendedActions: (latestDisease as any).recommendedActions || [],
+              followUpDate: (latestDisease as any).followUpDate || null,
+              followUpStatus: (latestDisease as any).followUpStatus || 'none',
+              date: (latestDisease as any).createdAt || null
+            }
+          };
+        } else {
+          missingFields.push('diseaseHistory');
+        }
+      } catch {
+        missingFields.push('diseaseHistory');
+      }
+    })();
+
+    const marketPromise = (async () => {
+      try {
+        const marketPriceRec = await MarketPrice.findOne({
+          crop: new RegExp(primaryCropName, 'i')
+        }).sort({ lastUpdated: -1 }).lean();
+
+        if (marketPriceRec) {
+          marketData = {
+            available: true,
+            commodity: marketPriceRec.crop,
+            avgPrice: marketPriceRec.avgPrice || marketPriceRec.modalPrice || null,
+            minPrice: marketPriceRec.minPrice || null,
+            maxPrice: marketPriceRec.maxPrice || null,
+            marketName: marketPriceRec.market || marketPriceRec.district || null,
+            trend: 'RISING',
+            unit: marketPriceRec.unit || 'Qtl',
+            lastUpdated: marketPriceRec.lastUpdated || null
+          };
+        } else {
+          missingFields.push('marketPrice');
+        }
+      } catch {
+        missingFields.push('marketPrice');
+      }
+    })();
+
+    const cyclesPromise = (async () => {
+      try {
+        const activeCycleDocs = await CropCycle.find({ user: userId, status: 'ACTIVE' }).lean();
+        activeCycles = activeCycleDocs.map((c: any) => ({
+          id: c._id.toString(),
+          cropName: c.cropName,
+          variety: c.variety,
+          fieldName: c.fieldName || 'Main Field',
+          currentStage: c.currentStage,
+          plantingDate: c.plantingDate,
+          expectedHarvestDate: c.expectedHarvestDate
+        }));
+      } catch {
+        // Ignore if fetch fails
+      }
+    })();
+
+    const agentsPromise = (async () => {
+      try {
+        const [pendingCount, recentActivities] = await Promise.all([
+          FarmTask.countDocuments({ user: userId, status: 'WAITING_APPROVAL' }),
+          AgentActivity.find({ user: userId }).sort({ createdAt: -1 }).limit(3).lean()
+        ]);
+        agentSummary = {
+          activeAgentsCount: 5,
+          pendingApprovalsCount: pendingCount,
+          recentInsights: recentActivities.map((a: any) => ({
+            agentType: a.agentType,
+            observation: a.observation,
+            reasoningSummary: a.reasoningSummary,
+            status: a.status
+          }))
+        };
+      } catch {
+        // Ignore if fetch fails
+      }
+    })();
+
+    const regionalPromise = (async () => {
+      try {
+        regionalContext = await RegionalContextService.getRegionalContext(userId, targetFarmId);
+      } catch {
+        // Ignore if fetch fails
+      }
+    })();
+
+    // Concurrently execute all contextual queries to prevent sequential waterfalls
+    await Promise.allSettled([
+      soilPromise,
+      weatherPromise,
+      diseasePromise,
+      marketPromise,
+      cyclesPromise,
+      agentsPromise,
+      regionalPromise
+    ]);
 
     // 10. Fetch Verified Agriculture Knowledge Context
     let verifiedKnowledge: any = undefined;

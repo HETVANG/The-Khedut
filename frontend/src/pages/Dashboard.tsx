@@ -255,49 +255,58 @@ export const Dashboard: React.FC = () => {
       const lat = activeLocation.latitude || user?.farmLocation?.latitude || 22.3039;
       const lon = activeLocation.longitude || user?.farmLocation?.longitude || 70.8022;
 
-      // 1. Weather
-      try {
-        if (!weather) setLoadingWeather(true);
-        const res = await api.get(`/weather?lat=${lat}&lon=${lon}&lang=${i18n.language}`);
-        if (res.data && res.data.success && res.data.weather) {
-          setWeather(res.data.weather);
-          localStorage.setItem('cachedWeather', JSON.stringify(res.data.weather));
-        } else if (!weather) {
-          setWeather(null);
+      // 1. Weather Promise
+      const weatherPromise = (async () => {
+        try {
+          if (!weather) setLoadingWeather(true);
+          const res = await api.get(`/weather?lat=${lat}&lon=${lon}&lang=${i18n.language}`);
+          if (res.data && res.data.success && res.data.weather) {
+            setWeather(res.data.weather);
+            localStorage.setItem('cachedWeather', JSON.stringify(res.data.weather));
+          } else if (!weather) {
+            setWeather(null);
+          }
+        } catch (err) {
+          console.error('Error loading weather dashboard:', err);
+          if (!weather) setWeather(null);
+        } finally {
+          setLoadingWeather(false);
         }
-      } catch (err) {
-        console.error('Error loading weather dashboard:', err);
-        if (!weather) setWeather(null);
-      } finally {
-        setLoadingWeather(false);
-      }
+      })();
 
-      // 2. Mandi price trends
-      try {
-        if (!mandiPrices || mandiPrices.length === 0) setLoadingMandi(true);
-        const addressParts = activeLocation.address?.split(',') || [];
-        const stateName = addressParts[addressParts.length - 1]?.trim() || 'Gujarat';
-        const res = await api.get(`/market/search?state=${encodeURIComponent(stateName)}&crop=Wheat&lang=${i18n.language}`);
-        if (res.data && res.data.success) {
-          const prices = res.data.prices.slice(0, 3);
-          setMandiPrices(prices);
-          localStorage.setItem('cachedMandiPrices', JSON.stringify(prices));
+      // 2. Mandi price trends Promise
+      const mandiPromise = (async () => {
+        try {
+          if (!mandiPrices || mandiPrices.length === 0) setLoadingMandi(true);
+          const addressParts = activeLocation.address?.split(',') || [];
+          const stateName = addressParts[addressParts.length - 1]?.trim() || 'Gujarat';
+          const res = await api.get(`/market/search?state=${encodeURIComponent(stateName)}&crop=Wheat&lang=${i18n.language}`);
+          if (res.data && res.data.success) {
+            const prices = res.data.prices.slice(0, 3);
+            setMandiPrices(prices);
+            localStorage.setItem('cachedMandiPrices', JSON.stringify(prices));
+          }
+        } catch (err) {
+          console.error('Error loading mandi prices dashboard:', err);
+        } finally {
+          setLoadingMandi(false);
         }
-      } catch (err) {
-        console.error('Error loading mandi prices dashboard:', err);
-      } finally {
-        setLoadingMandi(false);
-      }
+      })();
 
-      // 3. Disease History
-      try {
-        const res = await api.get('/diseases/history?limit=1');
-        if (res.data && res.data.success) {
-          setDiseaseHistory(res.data.history || []);
+      // 3. Disease History Promise
+      const diseasePromise = (async () => {
+        try {
+          const res = await api.get('/diseases/history?limit=1');
+          if (res.data && res.data.success) {
+            setDiseaseHistory(res.data.history || []);
+          }
+        } catch (err) {
+          console.warn('Failed to load disease history:', err);
         }
-      } catch (err) {
-        console.warn('Failed to load disease history:', err);
-      }
+      })();
+
+      // Execute all 3 primary telemetry requests in parallel to eliminate request waterfall
+      await Promise.allSettled([weatherPromise, mandiPromise, diseasePromise]);
     };
 
     const fetchFinancials = async () => {

@@ -276,14 +276,14 @@ export const MarketDashboard: React.FC = () => {
         const { latitude, longitude } = locResult.coords;
         setUserCoords({ lat: latitude, lon: longitude });
 
-        // Reverse geocode via weather or address fallback
+        // Reverse geocode via weather/reverse-geocode endpoint
         try {
-          const wRes = await api.get(`/weather?lat=${latitude}&lon=${longitude}&lang=${i18n.language}`);
-          if (wRes.data?.location?.city || wRes.data?.location?.district) {
-            const resolvedCity = wRes.data.location.city || wRes.data.location.district;
-            const resolvedState = wRes.data.location.state || '';
-            const fullAddr = `${resolvedCity}${resolvedState ? ', ' + resolvedState : ''}`;
-            setLocationName(fullAddr);
+          const wRes = await api.get(`/weather/reverse-geocode?lat=${latitude}&lon=${longitude}`);
+          if (wRes.data?.city || wRes.data?.district || wRes.data?.state) {
+            const resolvedCity = wRes.data.city || wRes.data.district || '';
+            const resolvedState = wRes.data.state || (resolvedCity ? getCanonicalStateForDistrict(resolvedCity) || '' : '');
+            const fullAddr = [resolvedCity, resolvedState].filter(Boolean).join(', ');
+            setLocationName(fullAddr || `${latitude.toFixed(2)}°N, ${longitude.toFixed(2)}°E`);
 
             if (isManualClick || !isUserManualSelection.current) {
               if (resolvedState) setSearchState(resolvedState);
@@ -293,9 +293,9 @@ export const MarketDashboard: React.FC = () => {
             const newLoc = {
               latitude,
               longitude,
-              address: fullAddr,
+              address: fullAddr || 'Detected Location',
               city: resolvedCity,
-              district: resolvedCity,
+              district: wRes.data.district || resolvedCity,
               state: resolvedState
             };
             setFarmLocationLocally(newLoc);

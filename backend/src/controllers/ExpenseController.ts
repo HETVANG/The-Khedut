@@ -76,10 +76,25 @@ export class ExpenseController {
     try {
       if (!req.user) return res.status(401).json({ success: false, message: 'Unauthenticated' });
 
-      const expensesList = await Expense.find({ user: req.user._id });
+      // Use native MongoDB aggregation pipelines to eliminate in-memory array looping
+      const [totals, categoryAgg] = await Promise.all([
+        Expense.aggregate([
+          { $match: { user: req.user._id } },
+          { $group: { _id: '$type', total: { $sum: '$amount' } } }
+        ]),
+        Expense.aggregate([
+          { $match: { user: req.user._id, type: 'expense' } },
+          { $group: { _id: '$category', total: { $sum: '$amount' } } }
+        ])
+      ]);
 
       let totalIncome = 0;
       let totalExpense = 0;
+      totals.forEach((t: any) => {
+        if (t._id === 'income') totalIncome = t.total;
+        else if (t._id === 'expense') totalExpense = t.total;
+      });
+
       const categoryTotals: Record<string, number> = {
         seeds: 0,
         fertilizer: 0,
@@ -89,16 +104,11 @@ export class ExpenseController {
         other: 0
       };
 
-      expensesList.forEach((item) => {
-        if (item.type === 'income') {
-          totalIncome += item.amount;
+      categoryAgg.forEach((c: any) => {
+        if (categoryTotals[c._id] !== undefined) {
+          categoryTotals[c._id] = c.total;
         } else {
-          totalExpense += item.amount;
-          if (categoryTotals[item.category] !== undefined) {
-            categoryTotals[item.category] += item.amount;
-          } else {
-            categoryTotals.other += item.amount;
-          }
+          categoryTotals.other += c.total;
         }
       });
 

@@ -43,7 +43,7 @@ export const Privacy: React.FC = () => {
               We adhere strictly to the principle of <strong>data minimization</strong>. We collect only personal data necessary to deliver agricultural intelligence, crop disease pathology, hyper-local weather alerts, and localized mandi market prices:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-600 dark:text-dark-300">
-              <li><strong>Account Credentials:</strong> Name, email address, password hash, and optional telephone number when registering an account.</li>
+              <li><strong>Account Credentials:</strong> Name, mobile number, password hash, and optional email address (where provided) when registering an account.</li>
               <li><strong>Geographic Location Coordinates:</strong> Device GPS coordinates (coarse and fine, upon explicit runtime consent) or farmer-selected district/state to calculate local APMC mandi distances and deliver hyper-local meteorological forecasts.</li>
               <li><strong>Crop & Agronomic Data:</strong> Sowing dates, crop cycle stages, soil test NPK values, acreage, and farm field polygon boundaries created by the farmer.</li>
               <li><strong>Crop Health Images:</strong> Leaf and plant foliage photographs uploaded or captured via device camera for computer-vision disease diagnosis.</li>
@@ -111,6 +111,11 @@ export const Privacy: React.FC = () => {
                     <td className="p-2.5 font-bold">MongoDB Atlas</td>
                     <td className="p-2.5">Encrypted application database</td>
                     <td className="p-2.5">Encrypted cloud data storage with automated backups</td>
+                  </tr>
+                  <tr>
+                    <td className="p-2.5 font-bold">Firebase Cloud Messaging</td>
+                    <td className="p-2.5">Device push notification tokens</td>
+                    <td className="p-2.5">Delivery of weather, mandi, and crop advisory alerts</td>
                   </tr>
                 </tbody>
               </table>
@@ -181,17 +186,25 @@ export const Privacy: React.FC = () => {
 
           {/* Section 8 */}
           <section className="space-y-3 bg-slate-50 dark:bg-dark-850 p-5 rounded-2xl border border-slate-200/70 dark:border-dark-800">
-            <h2 className="font-extrabold text-sm text-slate-900 dark:text-white">8. Business Identity & Grievance Redressal</h2>
+            <h2 className="font-extrabold text-sm text-slate-900 dark:text-white">8. Platform Contact & Privacy Inquiries</h2>
             <p className="text-xs text-slate-500 dark:text-dark-400">
-              In accordance with the Information Technology Act 2000 and the DPDP Act 2023, the details of the Grievance Officer and Data Fiduciary are set forth below:
+              For privacy questions, data access requests, or grievance inquiries regarding {BRAND.name}, please reach out through our official support email:
             </p>
-            <div className="text-xs space-y-1 font-mono text-slate-700 dark:text-dark-200 pt-1">
-              <div><strong>Legal Business Name:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Registered Address:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Support Email:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Contact Phone:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Grievance Officer:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Grievance Email:</strong> [TO BE PROVIDED]</div>
+            <div className="text-xs space-y-1.5 text-slate-700 dark:text-dark-200 pt-1">
+              <div><strong>Platform:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div><strong>Android Package ID:</strong> <code className="font-mono">com.thekhedut.app</code></div>
+              <div>
+                <strong>Support & Privacy Email:</strong>{' '}
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
+              </div>
+              <div>
+                <strong>Self-Service Deletion Portal:</strong>{' '}
+                <NavLink to="/data-deletion" className="font-semibold text-brand-700 dark:text-brand-400 underline">
+                  Account & Data Deletion Request
+                </NavLink>
+              </div>
             </div>
           </section>
 

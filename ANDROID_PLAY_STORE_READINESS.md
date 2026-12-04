@@ -45,7 +45,7 @@ When filling out the Google Play Data Safety section, declare the following coll
 ### 2.3. Account Deletion Requirement (Mandatory Google Play Policy)
 Google Play requires that apps supporting account creation must provide an in-app and web mechanism for users to request account and data deletion:
 - **In-App Account Deletion**: Available under **Settings > Account & Privacy > Delete Account** in [`frontend/src/pages/Settings.tsx`](file:///c:/Users/raman/AI%20farma/frontend/src/pages/Settings.tsx).
-- **Web Account Deletion URL**: `https://thekhedut.ai/privacy#account-deletion` or contact `support@thekhedut.ai`.
+- **Web Account Deletion URL**: `https://the-khedut-jet.vercel.app/data-deletion` or contact `thekhedut.support01@gmail.com`.
 
 ### 2.4. App Access for Google Play Reviewers
 Google Play reviewers require valid test credentials to inspect protected dashboard sections:

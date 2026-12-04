@@ -13,7 +13,7 @@ This checklist tracks every mandatory milestone required by Google Play Console 
 - [ ] **Account Registration**: Founder completes registration at [play.google.com/console](https://play.google.com/console) ($25 USD one-time fee paid).
 - [ ] **Identity Verification**: Personal ID (Passport/PAN/Aadhaar) or Organization docs (CIN/GST/D-U-N-S) approved by Google.
 - [ ] **Merchant Account (Optional)**: Set up only if direct Google Play In-App Billing is used; not required for Razorpay web payments.
-- [ ] **Public Developer Profile**: Support email (`support@thekhedut.ai`), website (`https://thekhedut.ai`), and phone verified.
+- [ ] **Public Developer Profile**: Support email (`thekhedut.support01@gmail.com`), website (`https://the-khedut-jet.vercel.app`), and phone verified.
 
 ---
 

@@ -119,9 +119,9 @@ Welcome to the official launch of The Khedut!
 ## 5. Developer & Support Contact Information
 
 - **Developer / Publisher Name**: The Khedut Agritech
-- **Support Email**: `support@thekhedut.ai`
-- **Sales & Inquiries**: `contact@thekhedut.ai`
-- **Official Website**: `https://thekhedut.ai`
-- **Privacy Policy URL**: `https://thekhedut.ai/privacy`
-- **Terms of Service URL**: `https://thekhedut.ai/terms`
+- **Support Email**: `thekhedut.support01@gmail.com`
+- **Sales & Inquiries**: `thekhedut.support01@gmail.com`
+- **Official Website**: `https://the-khedut-jet.vercel.app`
+- **Privacy Policy URL**: `https://the-khedut-jet.vercel.app/privacy`
+- **Terms of Service URL**: `https://the-khedut-jet.vercel.app/terms`
 - **Physical Address**: Ahmedabad / Gandhinagar, Gujarat, India (Zip: 382010)

@@ -63,7 +63,7 @@ export const Terms: React.FC = () => {
               <li>Provide accurate, current, and complete registration information.</li>
               <li>Maintain and promptly update your account profile and agronomic parameters (e.g., district, state, land acreage).</li>
               <li>Safeguard your authentication credentials and password, not sharing access with unauthorized third parties.</li>
-              <li>Notify us immediately at <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED]</span> of any unauthorized account activity or security breach.</li>
+              <li>Notify us immediately at <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">{BRAND.supportEmail}</a> of any unauthorized account activity or security breach.</li>
               <li>Accept sole responsibility for all actions taken through your account until you notify us of a compromise.</li>
             </ul>
           </section>
@@ -202,10 +202,10 @@ export const Terms: React.FC = () => {
               These Terms and any dispute or claim arising out of or in connection with them shall be governed by and construed in accordance with the laws of the Republic of India.
             </p>
             <p>
-              Any dispute, controversy, or claim arising out of or relating to these Terms shall first be resolved through good-faith mutual negotiations. In the event mutual resolution fails within thirty (30) days, the dispute shall be referred to arbitration conducted under the Arbitration and Conciliation Act, 1996 by a sole arbitrator mutually agreed upon. The seat and venue of arbitration shall be <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED - CITY/STATE]</span>, India, and the proceedings shall be conducted in English or Hindi.
+              Any dispute, controversy, or claim arising out of or relating to these Terms shall first be resolved through good-faith mutual negotiations. In the event mutual resolution fails within thirty (30) days, the dispute shall be referred to arbitration conducted under the Arbitration and Conciliation Act, 1996 by a sole arbitrator mutually agreed upon in India, and the proceedings shall be conducted in English or Hindi.
             </p>
             <p>
-              Subject to arbitration, the courts situated in <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED - CITY/STATE]</span>, India shall have exclusive jurisdiction over all legal proceedings.
+              Subject to arbitration, courts of competent jurisdiction in India shall have jurisdiction over all legal proceedings.
             </p>
           </section>
 
@@ -213,17 +213,20 @@ export const Terms: React.FC = () => {
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-extrabold text-base border-b border-slate-100 dark:border-dark-800 pb-2">
               <HelpCircle size={18} />
-              <h2>11. Contact & Grievance Officer</h2>
+              <h2>11. Contact & Grievance Support</h2>
             </div>
             <p>
-              For legal inquiries, notices, or formal grievances concerning these Terms of Service, please contact our designated officer:
+              For legal inquiries, notices, or formal grievances concerning these Terms of Service, please contact us:
             </p>
-            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1">
-              <div><strong>Entity Name:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Registered Address:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Legal & Support Email:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Telephone Helpline:</strong> [TO BE PROVIDED]</div>
-              <div><strong>Grievance Officer:</strong> [TO BE PROVIDED]</div>
+            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1.5">
+              <div><strong>Platform:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div><strong>Android Package ID:</strong> <code className="font-mono">com.thekhedut.app</code></div>
+              <div>
+                <strong>Support & Legal Email:</strong>{' '}
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
+              </div>
             </div>
           </section>
 

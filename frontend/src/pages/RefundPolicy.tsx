@@ -133,9 +133,13 @@ export const RefundPolicy: React.FC = () => {
             <p>
               To submit a refund claim, please email our support team with the subject line <strong>&ldquo;Refund Request - [Your Phone / Email]&rdquo;</strong>:
             </p>
-            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1">
-              <div><strong>Support Email:</strong> <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED]</span></div>
-              <div><strong>Helpline Phone:</strong> <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED]</span></div>
+            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1.5">
+              <div>
+                <strong>Support Email:</strong>{' '}
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
+              </div>
               <div><strong>Required Details to Include:</strong></div>
               <ul className="list-disc pl-5 pt-1 space-y-0.5 text-slate-600 dark:text-dark-300">
                 <li>Your registered phone number or email address.</li>

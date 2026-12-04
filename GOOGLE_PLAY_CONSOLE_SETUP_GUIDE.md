@@ -42,7 +42,7 @@ Google requires strict multi-factor verification:
 - **Email Address**: Must verify via OTP code.
 - **Phone Number**: Must verify via SMS OTP.
 - **Official Address**: Must match the address on your uploaded government documents.
-- **Support Contact Details**: Provide public support email (`support@thekhedut.ai`) and website URL (`https://thekhedut.ai`).
+- **Support Contact Details**: Provide public support email (`thekhedut.support01@gmail.com`) and website URL (`https://the-khedut-jet.vercel.app`).
 
 ### Step 4: Pay the One-Time Registration Fee
 - Cost: **$25 USD** (one-time registration fee, no annual renewal).

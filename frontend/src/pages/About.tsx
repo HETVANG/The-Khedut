@@ -76,6 +76,38 @@ export const About: React.FC = () => {
             {t('about.mission_desc') || `Our platform merges satellite telemetry, computer vision scanners, and open meteorological API gateways. By matching local crop categories and soil indices, ${BRAND.name} helps prevent crop losses and tracks mandi prices across regional APMCs in real-time.`}
           </p>
         </div>
+
+        <div className="bg-brand-50/70 dark:bg-brand-950/20 p-6 rounded-2xl border border-brand-200/50 dark:border-brand-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="space-y-1">
+            <h3 className="font-extrabold text-sm text-brand-900 dark:text-brand-200">
+              {t('contact.title') || 'Contact & Support'}
+            </h3>
+            <p className="text-brand-800/80 dark:text-brand-300/80 font-medium">
+              Need help with your account, crops, or app experience? Reach our support team at{' '}
+              <a
+                href={`mailto:${BRAND.supportEmail}`}
+                className="font-extrabold underline text-emerald-700 dark:text-emerald-400 break-all"
+              >
+                {BRAND.supportEmail}
+              </a>
+              .
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <NavLink
+              to="/support"
+              className="px-4 py-2 rounded-xl bg-white dark:bg-dark-900 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 font-bold hover:bg-brand-50 transition-colors"
+            >
+              Support FAQ
+            </NavLink>
+            <NavLink
+              to="/contact"
+              className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold transition-colors"
+            >
+              Contact Us
+            </NavLink>
+          </div>
+        </div>
       </main>
 
       {/* Footer */}

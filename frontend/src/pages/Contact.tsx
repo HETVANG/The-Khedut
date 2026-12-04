@@ -1,25 +1,29 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Mail, MapPin, Send, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Mail, HelpCircle, Send, Trash2, CheckCircle2 } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { BrandLogo } from '../components/BrandLogo';
 
 export const Contact: React.FC = () => {
   const { t } = useTranslation();
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [sent, setSent] = useState(false);
+  const [mailtoDraft, setMailtoDraft] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.name && formData.email && formData.message) {
-      setSent(true);
-      setTimeout(() => {
-        setSent(false);
-        setFormData({ name: '', email: '', message: '' });
-        alert(t('contact.success_msg') || `Thank you! Your message has been sent to ${BRAND.supportEmail}.`);
-      }, 1000);
-    }
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const message = formData.message.trim();
+    if (!name || !email || !message) return;
+
+    const subject = encodeURIComponent(`[The Khedut Support] Inquiry from ${name}`);
+    const body = encodeURIComponent(
+      `Name: ${name}\nReply Email: ${email}\n\nMessage:\n${message}`
+    );
+    const href = `mailto:${BRAND.supportEmail}?subject=${subject}&body=${body}`;
+    setMailtoDraft(href);
+    window.location.href = href;
   };
 
   return (
@@ -58,21 +62,25 @@ export const Contact: React.FC = () => {
 
             <div className="flex items-start gap-3 text-xs">
               <div className="p-2.5 bg-brand-50 dark:bg-brand-950/30 text-brand-700 dark:text-brand-300 rounded-xl shrink-0">
-                <MapPin size={16} />
+                <HelpCircle size={16} />
               </div>
-              <div>
-                <span className="font-bold block text-slate-400 uppercase text-[9px]">{t('contact.office_title') || 'Headquarters'}</span>
-                <span className="font-semibold text-slate-800 dark:text-dark-200">{t('contact.office_address') || 'Agritech Hub, Gujarat / NCR, India'}</span>
+              <div className="min-w-0">
+                <span className="font-bold block text-slate-400 uppercase text-[9px]">Help Center</span>
+                <NavLink to="/support" className="font-semibold text-brand-700 dark:text-brand-400 hover:underline block">
+                  Browse Support FAQ
+                </NavLink>
               </div>
             </div>
 
             <div className="flex items-start gap-3 text-xs">
-              <div className="p-2.5 bg-indigo-50 dark:bg-indigo-955/30 text-indigo-600 rounded-xl shrink-0">
-                <MessageSquare size={16} />
+              <div className="p-2.5 bg-rose-50 dark:bg-rose-950/30 text-rose-600 rounded-xl shrink-0">
+                <Trash2 size={16} />
               </div>
-              <div>
-                <span className="font-bold block text-slate-400 uppercase text-[9px]">SLA</span>
-                <span className="font-semibold text-slate-800 dark:text-dark-200">Typical response under 24 hours</span>
+              <div className="min-w-0">
+                <span className="font-bold block text-slate-400 uppercase text-[9px]">Account & Privacy</span>
+                <NavLink to="/data-deletion" className="font-semibold text-slate-800 dark:text-dark-200 hover:underline block">
+                  Account & Data Deletion Request
+                </NavLink>
               </div>
             </div>
           </div>
@@ -83,6 +91,23 @@ export const Contact: React.FC = () => {
           <h3 className="text-lg font-black text-slate-900 dark:text-white">
             {t('contact.send_button') || 'Send Us a Direct Message'}
           </h3>
+
+          {mailtoDraft && (
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs text-emerald-900 dark:text-emerald-200">
+              <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+              <div className="space-y-1.5 min-w-0">
+                <p className="font-semibold">
+                  Your email draft for <span className="font-extrabold break-all">{BRAND.supportEmail}</span> is ready in your email app.
+                </p>
+                <a
+                  href={mailtoDraft}
+                  className="inline-flex items-center gap-1.5 font-extrabold underline text-emerald-700 dark:text-emerald-300"
+                >
+                  <Mail size={13} /> Open Email App Again
+                </a>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -108,7 +133,7 @@ export const Contact: React.FC = () => {
                 required
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="ramesh@farm.com"
+                placeholder="name@example.com"
                 className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-dark-750 bg-slate-50 dark:bg-dark-850 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[42px]"
               />
             </div>
@@ -129,10 +154,9 @@ export const Contact: React.FC = () => {
 
             <button
               type="submit"
-              disabled={sent}
               className="w-full py-3 bg-brand-700 hover:bg-brand-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 min-h-[44px]"
             >
-              <Send size={14} /> <span>{sent ? (t('contact.sending') || 'Sending...') : (t('contact.send_button') || 'Send Message')}</span>
+              <Send size={14} /> <span>{t('contact.send_button') || 'Send Message'}</span>
             </button>
           </form>
         </div>

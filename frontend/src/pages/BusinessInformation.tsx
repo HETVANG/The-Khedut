@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { ArrowLeft, Building2, MapPin, Mail, Phone, Clock, ShieldCheck, FileCheck, UserCheck } from 'lucide-react';
+import { ArrowLeft, Building2, Mail, ShieldCheck, FileCheck, UserCheck } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -36,16 +36,16 @@ export const BusinessInformation: React.FC = () => {
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-dark-850 border border-slate-200 dark:border-dark-800 flex items-start gap-3">
             <ShieldCheck className="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" size={20} />
             <div className="text-xs">
-              <span className="font-bold text-slate-900 dark:text-white block mb-0.5">Verified Corporate Identity Notice</span>
-              This page provides complete corporate, regulatory, and contact details for {BRAND.name}. Official registration filings and tax records are maintained in compliance with Government of India statutory mandates.
+              <span className="font-bold text-slate-900 dark:text-white block mb-0.5">Platform & Application Identity</span>
+              This page publishes verified application details and official support contact channels for {BRAND.name} (KrishiMitra AI).
             </div>
           </div>
 
-          {/* Section 1: Entity Profile */}
+          {/* Section 1: Application & Brand Profile */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-extrabold text-base border-b border-slate-100 dark:border-dark-800 pb-2">
               <Building2 size={18} />
-              <h2>1. Commercial Entity & Brand Details</h2>
+              <h2>1. Platform & Brand Details</h2>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -54,112 +54,76 @@ export const BusinessInformation: React.FC = () => {
                 <span className="text-sm font-extrabold text-slate-900 dark:text-white">{BRAND.name} (KrishiMitra AI)</span>
               </div>
               <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Legal Business Entity Name</span>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                  [TO BE PROVIDED]
-                </span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Android Package ID</span>
+                <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">com.thekhedut.app</span>
               </div>
               <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Business Constitution</span>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                  [TO BE PROVIDED]
-                </span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Primary Region Served</span>
+                <span className="text-xs font-bold text-slate-900 dark:text-white">India (Multilingual Agricultural Platform)</span>
               </div>
               <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Corporate Identity No. (CIN) / Registration</span>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                  [TO BE PROVIDED]
-                </span>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Goods & Services Tax (GSTIN)</span>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                  [TO BE PROVIDED]
-                </span>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">MSME Udyam Registration</span>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                  [TO BE PROVIDED]
-                </span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Support Channel</span>
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
               </div>
             </div>
           </section>
 
-          {/* Section 2: Addresses */}
+          {/* Section 2: Contact & Support */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-extrabold text-base border-b border-slate-100 dark:border-dark-800 pb-2">
-              <MapPin size={18} />
-              <h2>2. Registered & Operating Addresses</h2>
+              <Mail size={18} />
+              <h2>2. Official Contact Channels</h2>
             </div>
             
-            <div className="space-y-3 text-xs">
-              <div className="p-4 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
-                <span className="font-bold text-slate-900 dark:text-white block text-xs">Registered Corporate Office</span>
-                <p className="font-mono text-xs text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 p-2 rounded-lg inline-block border border-amber-200 dark:border-amber-900">
-                  [TO BE PROVIDED - OFFICIAL REGISTERED ADDRESS]
-                </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
+                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-bold">
+                  <Mail size={14} className="text-brand-600" /> Official Support Email
+                </div>
+                <a href={`mailto:${BRAND.supportEmail}`} className="inline-block font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
               </div>
-
-              <div className="p-4 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
-                <span className="font-bold text-slate-900 dark:text-white block text-xs">Operating Agricultural Tech Lab & Support Center</span>
-                <p className="font-mono text-xs text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 p-2 rounded-lg inline-block border border-amber-200 dark:border-amber-900">
-                  [TO BE PROVIDED - OPERATING ADDRESS]
-                </p>
+              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
+                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-bold">
+                  <FileCheck size={14} className="text-brand-600" /> User Self-Service Portals
+                </div>
+                <div className="flex flex-wrap gap-3 pt-0.5">
+                  <NavLink to="/contact" className="text-brand-700 dark:text-brand-400 font-semibold underline">Contact Form</NavLink>
+                  <NavLink to="/support" className="text-brand-700 dark:text-brand-400 font-semibold underline">Support FAQ</NavLink>
+                  <NavLink to="/data-deletion" className="text-brand-700 dark:text-brand-400 font-semibold underline">Data Deletion</NavLink>
+                </div>
               </div>
             </div>
           </section>
 
-          {/* Section 3: Contact & Support */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-extrabold text-base border-b border-slate-100 dark:border-dark-800 pb-2">
-              <Phone size={18} />
-              <h2>3. Official Contact Channels & Operational Hours</h2>
-            </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-bold">
-                  <Mail size={14} className="text-brand-600" /> Official Email
-                </div>
-                <span className="inline-block font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                  [TO BE PROVIDED]
-                </span>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-bold">
-                  <Phone size={14} className="text-brand-600" /> Phone Helpline
-                </div>
-                <span className="inline-block font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                  [TO BE PROVIDED]
-                </span>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-bold">
-                  <Clock size={14} className="text-brand-600" /> Support Hours
-                </div>
-                <span className="inline-block font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                  [TO BE PROVIDED]
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* Section 4: Grievance Officer */}
+          {/* Section 3: Privacy & Grievance Inquiries */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-extrabold text-base border-b border-slate-100 dark:border-dark-800 pb-2">
               <UserCheck size={18} />
-              <h2>4. Statutory Grievance Redressal Officer</h2>
+              <h2>3. Privacy, Account & Grievance Contact</h2>
             </div>
             <p>
-              In accordance with the Information Technology Act 2000 and the Digital Personal Data Protection Act 2023, the contact details of the designated Grievance Officer are published below:
+              For account, privacy, billing, or data-deletion inquiries under applicable Indian privacy and intermediary guidelines, please contact us via email:
             </p>
             <div className="p-4 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 text-xs space-y-1.5">
-              <div><strong>Officer Name:</strong> <span className="font-mono text-amber-800 dark:text-amber-300 font-semibold">[TO BE PROVIDED]</span></div>
-              <div><strong>Designation:</strong> <span className="font-mono text-amber-800 dark:text-amber-300 font-semibold">[TO BE PROVIDED]</span></div>
-              <div><strong>Email Address:</strong> <span className="font-mono text-amber-800 dark:text-amber-300 font-semibold">[TO BE PROVIDED]</span></div>
-              <div><strong>Postal Address:</strong> <span className="font-mono text-amber-800 dark:text-amber-300 font-semibold">[TO BE PROVIDED]</span></div>
-              <div><strong>Response SLA:</strong> Grievance acknowledgment within 24 hours; resolution within fifteen (15) working days.</div>
+              <div><strong>Platform Name:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div>
+                <strong>Email Address:</strong>{' '}
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
+              </div>
+              <div>
+                <strong>Related Policies:</strong>{' '}
+                <NavLink to="/privacy" className="text-brand-700 dark:text-brand-400 font-semibold underline">Privacy Policy</NavLink>
+                {' · '}
+                <NavLink to="/terms" className="text-brand-700 dark:text-brand-400 font-semibold underline">Terms of Service</NavLink>
+                {' · '}
+                <NavLink to="/refund-policy" className="text-brand-700 dark:text-brand-400 font-semibold underline">Refund Policy</NavLink>
+              </div>
             </div>
           </section>
 

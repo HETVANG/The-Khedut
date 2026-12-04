@@ -143,10 +143,14 @@ export const Accessibility: React.FC = () => {
             <p>
               We welcome your feedback on the accessibility of {BRAND.name}. If you experience any barrier or need content in an alternative format, please reach out to our accessibility team:
             </p>
-            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1">
-              <div><strong>Accessibility Team Email:</strong> <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED]</span></div>
-              <div><strong>Phone / WhatsApp Helpline:</strong> <span className="font-semibold text-slate-900 dark:text-white">[TO BE PROVIDED]</span></div>
-              <div><strong>Response SLA:</strong> We commit to acknowledging accessibility feedback within two (2) business days and working directly with you to resolve barriers.</div>
+            <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1.5">
+              <div>
+                <strong>Accessibility Support Email:</strong>{' '}
+                <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">
+                  {BRAND.supportEmail}
+                </a>
+              </div>
+              <div><strong>Feedback Handling:</strong> We welcome accessibility reports via email and review feedback to improve assistive technology usability across devices.</div>
             </div>
           </section>
 

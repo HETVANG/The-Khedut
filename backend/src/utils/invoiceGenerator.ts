@@ -34,9 +34,7 @@ export const generateInvoicePDF = (payment: any, user: any, stream: NodeJS.Writa
       doc.fontSize(8)
          .font('Helvetica')
          .fillColor('#4b5563')
-         .text('121 Agritech Innovation Park, Sector 62', 90, 67)
-         .text('Noida, Uttar Pradesh, India - 201301', 90, 77)
-         .text('Support: support@thekhedut.ai | GSTIN: 09AAPCK1208M1Z2', 90, 87);
+         .text('Support: thekhedut.support01@gmail.com', 90, 67);
 
       // Tax Invoice Title block
       doc.fillColor('#059669')
@@ -202,7 +200,7 @@ export const generateInvoicePDF = (payment: any, user: any, stream: NodeJS.Writa
          .fillColor('#6b7280')
          .text('1. This is a computer-generated tax invoice and does not require a physical signature.', 40, 550)
          .text('2. Subscription charges are billed in advance based on the selected cycle.', 40, 562)
-         .text('3. For support or refund queries, contact our finance team at support@thekhedut.ai.', 40, 574);
+         .text('3. For support or refund queries, contact our finance team at thekhedut.support01@gmail.com.', 40, 574);
 
       doc.fillColor('#059669')
          .fontSize(11)

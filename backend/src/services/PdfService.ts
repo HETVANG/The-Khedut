@@ -488,7 +488,7 @@ export class PdfService {
     const farmerIdStr = options.farmerId || (options.farmerEmail ? `TK-USR-${options.farmerEmail.slice(0, 4).toUpperCase()}` : 'TK-USR-1082');
 
     doc.font(regularFont).fontSize(8).fillColor(textMuted);
-    doc.text(`Support: support@thekhedut.ai   |   Web: www.thekhedut.ai`, leftMargin, currentY + 2, { align: 'right', width: contentWidth });
+    doc.text(`Support: thekhedut.support01@gmail.com   |   Web: www.thekhedut.ai`, leftMargin, currentY + 2, { align: 'right', width: contentWidth });
     doc.font(boldFont).fontSize(8.5).fillColor(primaryGreen);
     doc.text(`Report ID: ${options.reportId}`, leftMargin, currentY + 15, { align: 'right', width: contentWidth });
     doc.font(regularFont).fontSize(8).fillColor(textMuted);

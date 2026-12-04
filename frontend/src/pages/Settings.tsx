@@ -19,9 +19,13 @@ import {
   Cookie,
   BellOff,
   Bell,
-  Trash2
+  Trash2,
+  Mail,
+  HelpCircle,
+  Info
 } from 'lucide-react';
 import { requestNotificationPermission } from '../services/native';
+import { BRAND } from '../config/brand';
 import { toast } from 'react-toastify';
 
 export const Settings: React.FC = () => {
@@ -339,6 +343,58 @@ export const Settings: React.FC = () => {
         isOpen={showRegionalModal}
         onClose={() => setShowRegionalModal(false)}
       />
+
+      {/* Official App Support & Legal Links (Always accessible in Settings) */}
+      <div className="bg-white dark:bg-dark-900 p-5 sm:p-6 rounded-3xl border border-gray-100 dark:border-dark-800/30 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-extrabold text-base text-gray-800 dark:text-dark-100 flex items-center gap-2">
+              <HelpCircle size={18} className="text-brand-600 dark:text-brand-400" />
+              {t('support.title') || 'App Support & Assistance'}
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-dark-400 mt-0.5">
+              Need help with your account, crops, billing, or privacy rights? Contact our official support email.
+            </p>
+          </div>
+          <a
+            href={`mailto:${BRAND.supportEmail}`}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800/50 text-brand-700 dark:text-brand-300 font-bold text-xs hover:bg-brand-100 dark:hover:bg-brand-950/60 transition-colors break-all self-start sm:self-auto"
+          >
+            <Mail size={15} className="shrink-0" />
+            <span>{BRAND.supportEmail}</span>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs pt-1">
+          <Link
+            to="/support"
+            className="p-3 rounded-2xl border border-gray-150 dark:border-dark-800 bg-gray-50/70 dark:bg-dark-850/60 hover:border-brand-500 flex items-center justify-between transition-colors"
+          >
+            <span className="font-bold text-gray-800 dark:text-dark-100 flex items-center gap-2">
+              <HelpCircle size={15} className="text-brand-600 shrink-0" /> Support FAQ
+            </span>
+            <span className="text-[11px] text-brand-600 font-semibold">Open &rarr;</span>
+          </Link>
+          <Link
+            to="/contact"
+            className="p-3 rounded-2xl border border-gray-150 dark:border-dark-800 bg-gray-50/70 dark:bg-dark-850/60 hover:border-brand-500 flex items-center justify-between transition-colors"
+          >
+            <span className="font-bold text-gray-800 dark:text-dark-100 flex items-center gap-2">
+              <Mail size={15} className="text-brand-600 shrink-0" /> Contact Us
+            </span>
+            <span className="text-[11px] text-brand-600 font-semibold">Open &rarr;</span>
+          </Link>
+          <Link
+            to="/about"
+            className="p-3 rounded-2xl border border-gray-150 dark:border-dark-800 bg-gray-50/70 dark:bg-dark-850/60 hover:border-brand-500 flex items-center justify-between transition-colors"
+          >
+            <span className="font-bold text-gray-800 dark:text-dark-100 flex items-center gap-2">
+              <Info size={15} className="text-brand-600 shrink-0" /> About {BRAND.name}
+            </span>
+            <span className="text-[11px] text-brand-600 font-semibold">View &rarr;</span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 };

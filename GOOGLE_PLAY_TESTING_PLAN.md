@@ -75,7 +75,7 @@ Testers install the app via the internal test link on physical devices and verif
 ### 3.3. Bug Reporting & Feedback Channel
 - Create a dedicated Google Form or WhatsApp community group: `The Khedut Beta Feedback`.
 - Fields: Tester name, device model, Android OS version, issue description, screenshot attachment.
-- In-app feedback: Directs to `support@thekhedut.ai`.
+- In-app feedback: Directs to `thekhedut.support01@gmail.com`.
 
 ---
 

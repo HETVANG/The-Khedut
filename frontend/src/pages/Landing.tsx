@@ -394,9 +394,6 @@ export const Landing: React.FC = () => {
             <p className="text-[11px] text-slate-400 leading-relaxed max-w-[200px]">
               Empowering farmers across India with AI agronomy, Mandi indices, and scientific crop care.
             </p>
-            <div className="text-[11px] text-slate-400 font-mono">
-              Entity: [TO BE PROVIDED]
-            </div>
           </div>
 
           <div className="space-y-2.5">
@@ -439,14 +436,14 @@ export const Landing: React.FC = () => {
           <div className="space-y-2.5 col-span-2 md:col-span-1">
             <h3 className="font-bold text-white text-[11px] uppercase tracking-wider">Farmer Support</h3>
             <div className="flex flex-col gap-1">
-              <a href={`mailto:${BRAND.supportEmail}`} className="py-1 inline-flex items-center gap-1.5 font-medium min-h-[24px] text-slate-300 hover:text-white transition-colors"><Mail size={12} /> {BRAND.supportEmail}</a>
-              <span className="text-[11px] text-slate-400 leading-normal">Helpline response window under 24 hours.</span>
+              <a href={`mailto:${BRAND.supportEmail}`} className="py-1 inline-flex items-center gap-1.5 font-medium min-h-[24px] text-slate-300 hover:text-white transition-colors break-all"><Mail size={12} className="shrink-0" /> {BRAND.supportEmail}</a>
+              <span className="text-[11px] text-slate-400 leading-normal">Official email support for account and app assistance.</span>
             </div>
           </div>
         </div>
 
         <div className="max-w-6xl mx-auto border-t border-slate-800 mt-10 pt-6 text-center text-[11px] text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span>{BRAND.copyright} | Entity Name: [TO BE PROVIDED]</span>
+          <span>{BRAND.copyright}</span>
           <span>Engineered with care for the Indian Farming Community.</span>
         </div>
       </footer>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -23,6 +23,7 @@ import { initNativeLifecycle, initPushNotifications } from './services/native';
 
 // Lazy Loaded Pages for performance route splitting
 const Login = React.lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const AdminLogin = React.lazy(() => import('./pages/AdminLogin').then(m => ({ default: m.AdminLogin })));
 const Register = React.lazy(() => import('./pages/Register').then(m => ({ default: m.Register })));
 const Dashboard = React.lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const AIChat = React.lazy(() => import('./pages/AIChat').then(m => ({ default: m.AIChat })));
@@ -99,7 +100,8 @@ const ProtectedRoute = () => {
   if (!token) {
     const targetPath = window.location.pathname + window.location.search;
     const redirectUrl = encodeURIComponent(targetPath);
-    return <Navigate to={`/login?redirect=${redirectUrl}`} replace />;
+    const loginPath = window.location.pathname.startsWith('/admin') ? '/admin-login' : '/login';
+    return <Navigate to={`${loginPath}?redirect=${redirectUrl}`} replace />;
   }
 
   return <Outlet />;
@@ -110,7 +112,7 @@ const AdminRoute = () => {
   const { user } = useAuth();
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin-login" replace />;
   }
 
   if (user.role !== 'admin') {
@@ -122,14 +124,22 @@ const AdminRoute = () => {
           </div>
           <h2 className="text-lg font-extrabold text-gray-800 dark:text-dark-100">Access Denied</h2>
           <p className="text-[11px] text-gray-500 leading-relaxed">
-            You do not have administrative privileges to access the control center. Please contact systems administrator to request access.
+            You do not have administrative privileges to access the control center. Please sign in with an administrator account or contact support.
           </p>
-          <a
-            href="/"
-            className="inline-block px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
-          >
-            Return to Home
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Link
+              to="/admin-login"
+              className="inline-block px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
+            >
+              Admin Login
+            </Link>
+            <a
+              href="/"
+              className="inline-block px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
+            >
+              Return to Home
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -310,6 +320,8 @@ export const AppContent = () => {
         <Routes>
           {/* Public auth pages */}
           <Route path="/login" element={<Login />} />
+          <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/register" element={<Register />} />
 
           {/* Public Trust & Legal Pages */}

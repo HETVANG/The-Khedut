@@ -207,11 +207,24 @@ export class AuthController {
 
   static async login(req: Request, res: Response, next: NextFunction) {
     try {
-      const { email, phone, mobile, phoneNumber, password } = req.body;
-      const rawIdentifier = (phone || mobile || phoneNumber || email || '').toString().trim();
+      const { email, phone, mobile, phoneNumber, password, portal } = req.body;
+      const isAdminPortal = portal === 'admin';
+      const rawIdentifier = (isAdminPortal ? (email || '') : (phone || mobile || phoneNumber || email || '')).toString().trim();
 
       if (!rawIdentifier || !password) {
-        return res.status(400).json({ success: false, message: 'Mobile number and password are required' });
+        return res.status(400).json({
+          success: false,
+          message: isAdminPortal
+            ? 'Administrator email and password are required'
+            : 'Mobile number and password are required'
+        });
+      }
+
+      if (isAdminPortal && !rawIdentifier.includes('@')) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid administrator email address'
+        });
       }
 
       let authenticatedUser: any = null;
@@ -293,13 +306,23 @@ export class AuthController {
       }
 
       if (!authenticatedUser) {
-        return res.status(401).json({ success: false, message: 'Invalid mobile number or password' });
+        return res.status(401).json({
+          success: false,
+          message: isAdminPortal ? 'Invalid administrator email or password' : 'Invalid mobile number or password'
+        });
       }
 
       const user = authenticatedUser;
 
       if (user.isBlocked) {
         return res.status(403).json({ success: false, message: 'Account is blocked. Please contact support.' });
+      }
+
+      if (isAdminPortal && user.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: Administrator privileges are required for this portal.'
+        });
       }
 
       const loginTimestamp = new Date();

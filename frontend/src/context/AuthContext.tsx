@@ -42,6 +42,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (phoneOrEmail: string, password: string) => Promise<void>;
+  adminLogin: (email: string, password: string) => Promise<void>;
   register: (payload: any) => Promise<void>;
 
   farmLocation: any;
@@ -141,6 +142,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [token]);
 
+  const applyAuthenticatedSession = (userToken: string, userData: User) => {
+    skipProfileFetchRef.current = true;
+    localStorage.setItem('token', userToken);
+    localStorage.setItem('user', JSON.stringify(userData));
+    setToken(userToken);
+    setUser(userData);
+    setIsLoading(false);
+    if (userData?.settings?.language) {
+      const userLang = userData.settings.language;
+      i18n.changeLanguage(userLang);
+      localStorage.setItem('km-lang', userLang);
+    }
+    registerTokenWithBackend().catch(() => {});
+  };
+
   const login = async (phoneOrEmail: string, password: string) => {
     const trimmed = (phoneOrEmail || '').trim();
     const isEmail = trimmed.includes('@');
@@ -149,38 +165,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : { phone: trimmed, mobile: trimmed, password };
     const res = await api.post('/auth/login', payload);
     if (res.data && res.data.success) {
-      const { token: userToken, user: userData } = res.data;
-      skipProfileFetchRef.current = true;
-      localStorage.setItem('token', userToken);
-      localStorage.setItem('user', JSON.stringify(userData));
-      setToken(userToken);
-      setUser(userData);
-      setIsLoading(false);
-      if (userData?.settings?.language) {
-        const userLang = userData.settings.language;
-        i18n.changeLanguage(userLang);
-        localStorage.setItem('km-lang', userLang);
-      }
-      registerTokenWithBackend().catch(() => {});
+      applyAuthenticatedSession(res.data.token, res.data.user);
     }
+  };
+
+  const adminLogin = async (email: string, password: string) => {
+    const trimmedEmail = (email || '').trim().toLowerCase();
+    const res = await api.post('/auth/login', {
+      email: trimmedEmail,
+      password,
+      portal: 'admin',
+    });
+    if (!res.data?.success || !res.data?.token || !res.data?.user) {
+      throw new Error(res.data?.message || 'Administrator authentication failed.');
+    }
+
+    const { token: userToken, user: userData } = res.data;
+    if (userData.role !== 'admin') {
+      throw Object.assign(
+        new Error('Access denied: Administrator privileges are required for this portal.'),
+        { isRoleRejected: true }
+      );
+    }
+
+    // Confirm role authorization on the backend before persisting the admin session
+    await api.get('/auth/admin/stats', {
+      headers: { Authorization: `Bearer ${userToken}` },
+    });
+
+    applyAuthenticatedSession(userToken, userData);
   };
 
   const register = async (payload: any) => {
     const res = await api.post('/auth/register', payload);
     if (res.data && res.data.success) {
-      const { token: userToken, user: userData } = res.data;
-      skipProfileFetchRef.current = true;
-      localStorage.setItem('token', userToken);
-      localStorage.setItem('user', JSON.stringify(userData));
-      setToken(userToken);
-      setUser(userData);
-      setIsLoading(false);
-      if (userData?.settings?.language) {
-        const userLang = userData.settings.language;
-        i18n.changeLanguage(userLang);
-        localStorage.setItem('km-lang', userLang);
-      }
-      registerTokenWithBackend().catch(() => {});
+      applyAuthenticatedSession(res.data.token, res.data.user);
     }
   };
 
@@ -239,6 +258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         isLoading,
         login,
+        adminLogin,
         register,
 
         logout,

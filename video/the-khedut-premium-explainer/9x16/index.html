@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>The Khedut — Dark Emerald Product Explainer (9:16 Vertical)</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --ground: #030805; --ink: #ffffff; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="65" data-width="1080" data-height="1920">
+      <div id="v-comp-s01" class="composition" data-composition-id="scene01-hook" data-start="0" data-duration="7" data-track-index="0" data-composition-src="compositions/scene01-hook.html"></div>
+      <div id="v-comp-s02" class="composition" data-composition-id="scene02-problem" data-start="7" data-duration="8" data-track-index="0" data-composition-src="compositions/scene02-problem.html"></div>
+      <div id="v-comp-s03" class="composition" data-composition-id="scene03-reveal" data-start="15" data-duration="8" data-track-index="0" data-composition-src="compositions/scene03-reveal.html"></div>
+      <div id="v-comp-s04" class="composition" data-composition-id="scene04-scanner" data-start="23" data-duration="8" data-track-index="0" data-composition-src="compositions/scene04-scanner.html"></div>
+      <div id="v-comp-s05" class="composition" data-composition-id="scene05-weather-mandi" data-start="31" data-duration="9" data-track-index="0" data-composition-src="compositions/scene05-weather-mandi.html"></div>
+      <div id="v-comp-s06" class="composition" data-composition-id="scene06-smart-farming" data-start="40" data-duration="9" data-track-index="0" data-composition-src="compositions/scene06-smart-farming.html"></div>
+      <div id="v-comp-s07" class="composition" data-composition-id="scene07-multilingual" data-start="49" data-duration="6" data-track-index="0" data-composition-src="compositions/scene07-multilingual.html"></div>
+      <div id="v-comp-s08" class="composition" data-composition-id="scene08-closing" data-start="55" data-duration="10" data-track-index="0" data-composition-src="compositions/scene08-closing.html"></div>
+
+      <audio id="v-bgm-electronic" src="assets/audio/bgm_electronic_ambient.wav" data-start="0" data-duration="65" data-track-index="1" volume="0.14"></audio>
+
+      <audio id="v-vo-01" src="assets/audio/vo_01_hook.wav" data-start="0.50" data-duration="6.04" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-02" src="assets/audio/vo_02_problem.wav" data-start="7.25" data-duration="7.35" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-03" src="assets/audio/vo_03_reveal.wav" data-start="16.20" data-duration="3.97" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-04" src="assets/audio/vo_04_scanner.wav" data-start="23.60" data-duration="5.95" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-05" src="assets/audio/vo_05_weather_mandi.wav" data-start="31.50" data-duration="7.23" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-06" src="assets/audio/vo_06_smart_farming.wav" data-start="40.50" data-duration="7.39" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-07" src="assets/audio/vo_07_multilingual.wav" data-start="49.30" data-duration="5.39" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-08" src="assets/audio/vo_08_closing.wav" data-start="55.35" data-duration="9.18" data-track-index="2" volume="1"></audio>
+
+      <audio id="v-sfx-s01-bass" src="assets/sfx/impact-bass-1.mp3" data-start="0.15" data-duration="2.12" data-track-index="4" volume="0.24"></audio>
+      <audio id="v-sfx-s01-whoosh" src="assets/sfx/whoosh-short.mp3" data-start="3.35" data-duration="0.57" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s02-c1" src="assets/sfx/click-soft.mp3" data-start="7.05" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-s02-c2" src="assets/sfx/click-soft.mp3" data-start="9.05" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-s02-c3" src="assets/sfx/click-soft.mp3" data-start="11.05" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-s02-c4" src="assets/sfx/click-soft.mp3" data-start="13.05" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-s03-bass" src="assets/sfx/impact-bass-2.mp3" data-start="15.05" data-duration="2.12" data-track-index="4" volume="0.26"></audio>
+      <audio id="v-sfx-s03-chime" src="assets/sfx/chime.mp3" data-start="15.35" data-duration="2.50" data-track-index="3" volume="0.28"></audio>
+      <audio id="v-sfx-s04-whoosh" src="assets/sfx/whoosh-short.mp3" data-start="23.02" data-duration="0.57" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s04-scan" src="assets/sfx/digital-scan.mp3" data-start="24.55" data-duration="1.30" data-track-index="3" volume="0.28"></audio>
+      <audio id="v-sfx-s05-notif" src="assets/sfx/notification.mp3" data-start="31.15" data-duration="1.50" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s05-flip" src="assets/sfx/whoosh-short.mp3" data-start="35.48" data-duration="0.57" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s06-pop1" src="assets/sfx/pop.mp3" data-start="40.30" data-duration="0.72" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s06-click" src="assets/sfx/click.mp3" data-start="42.40" data-duration="0.37" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s06-ping" src="assets/sfx/ping.mp3" data-start="44.80" data-duration="1.32" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s07-sparkle" src="assets/sfx/sparkle.mp3" data-start="49.15" data-duration="1.80" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-s08-chime" src="assets/sfx/chime.mp3" data-start="55.10" data-duration="2.50" data-track-index="3" volume="0.28"></audio>
+      <audio id="v-sfx-s08-pop" src="assets/sfx/ping.mp3" data-start="60.40" data-duration="1.32" data-track-index="3" volume="0.24"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: 65 }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

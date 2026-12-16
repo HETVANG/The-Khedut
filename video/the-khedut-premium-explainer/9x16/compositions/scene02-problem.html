@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      .beat-slide { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+      .beat-photo { position: absolute; inset: -28px; width: calc(100% + 56px); height: calc(100% + 56px); object-fit: cover; filter: brightness(0.76); }
+      .beat-scrim { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3,8,5,0.96) 0%, rgba(12,32,20,0.82) 48%, rgba(3,8,5,0.22) 100%); }
+      .beat-content { position: absolute; left: 124px; right: 304px; top: 820px; z-index: 4; }
+      .beat-num { font-size: 22px; font-weight: 700; letter-spacing: 0.14em; color: #a5c96a; margin-bottom: 12px; }
+      .beat-title { font-family: "Outfit", sans-serif; font-size: 66px; font-weight: 800; line-height: 1.03; color: #ffffff; margin-bottom: 14px; }
+      .beat-sub { font-size: 28px; font-weight: 500; color: #d6e3d3; line-height: 1.35; }
+      .chapter-bar { position: absolute; left: 124px; right: 304px; top: 1180px; height: 4px; background: rgba(255,255,255,0.18); border-radius: 2px; z-index: 10; overflow: hidden; }
+      .chapter-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #245b38, #a5c96a); transform-origin: left center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene02-problem" data-start="7" data-duration="8" data-width="1080" data-height="1920">
+      <div class="beat-slide" id="v-p-b1" style="opacity:1;">
+        <img class="beat-photo" id="v-p-i1" src="assets/images/farmer_leaf_9x16.jpg" alt="Farmer inspecting crop leaf" />
+        <div class="beat-scrim"></div>
+        <div class="beat-content"><div class="beat-num">01 / CHALLENGE</div><h2 class="beat-title">CROP<br /><span style="color:#a5c96a">CHALLENGES</span></h2><p class="beat-sub">Spotting foliage stress early before yield drops.</p></div>
+      </div>
+      <div class="beat-slide" id="v-p-b2">
+        <img class="beat-photo" id="v-p-i2" src="assets/images/weather_monsoon_9x16.jpg" alt="Storm clouds over fields" />
+        <div class="beat-scrim"></div>
+        <div class="beat-content"><div class="beat-num">02 / CHALLENGE</div><h2 class="beat-title">WEATHER<br /><span style="color:#a5c96a">UNCERTAINTY</span></h2><p class="beat-sub">Sudden rainfall shifts and temperature extremes.</p></div>
+      </div>
+      <div class="beat-slide" id="v-p-b3">
+        <img class="beat-photo" id="v-p-i3" src="assets/images/mandi_market_9x16.jpg" alt="APMC Mandi market" />
+        <div class="beat-scrim"></div>
+        <div class="beat-content"><div class="beat-num">03 / CHALLENGE</div><h2 class="beat-title">MARKET<br /><span style="color:#a5c96a">INFORMATION</span></h2><p class="beat-sub">Clear visibility into local APMC commodity rates.</p></div>
+      </div>
+      <div class="beat-slide" id="v-p-b4">
+        <img class="beat-photo" id="v-p-i4" src="assets/images/irrigation_twilight_9x16.jpg" alt="Twilight field irrigation" />
+        <div class="beat-scrim"></div>
+        <div class="beat-content"><div class="beat-num">04 / CHALLENGE</div><h2 class="beat-title">FARM<br /><span style="color:#a5c96a">MANAGEMENT</span></h2><p class="beat-sub">Balancing water schedules, soil nutrition &amp; tasks.</p></div>
+      </div>
+      <div class="chapter-bar"><div class="chapter-fill" id="v-p-prog"></div></div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#v-p-prog", { scaleX: 0 }, { scaleX: 1, duration: 8.0, ease: "none" }, 0);
+      tl.fromTo("#v-p-i1", { scale: 1.06, y: 12 }, { scale: 1.13, y: -12, duration: 2.05, ease: "power1.out" }, 0);
+      tl.to("#v-p-b1", { opacity: 0, duration: 0.2 }, 1.85);
+      tl.fromTo("#v-p-b2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.85);
+      tl.fromTo("#v-p-i2", { scale: 1.1, y: -10 }, { scale: 1.03, y: 12, duration: 2.15, ease: "power1.out" }, 1.85);
+      tl.to("#v-p-b2", { opacity: 0, duration: 0.2 }, 3.85);
+      tl.fromTo("#v-p-b3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.85);
+      tl.fromTo("#v-p-i3", { scale: 1.05, y: 10 }, { scale: 1.12, y: -10, duration: 2.15, ease: "power1.out" }, 3.85);
+      tl.to("#v-p-b3", { opacity: 0, duration: 0.2 }, 5.85);
+      tl.fromTo("#v-p-b4", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.85);
+      tl.fromTo("#v-p-i4", { scale: 1.08, y: 10 }, { scale: 1.02, y: -10, duration: 2.15, ease: "power1.out" }, 5.85);
+      window.__timelines["scene02-problem"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

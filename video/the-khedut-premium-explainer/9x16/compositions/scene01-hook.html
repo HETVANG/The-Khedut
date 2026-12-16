@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+      .grid-horizon { position: absolute; left: -120px; right: -120px; bottom: -80px; height: 920px; transform-origin: center bottom; pointer-events: none; z-index: 1; }
+      .seed-core { position: absolute; left: 50%; top: 44%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #a5c96a; box-shadow: 0 0 40px 14px rgba(165,201,106,0.72), 0 0 110px 44px rgba(36,91,56,0.65); z-index: 3; }
+      .hook-center { position: absolute; left: 124px; right: 296px; top: 500px; bottom: 680px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 6; }
+      .outline-flash { position: absolute; font-size: 112px; opacity: 0; pointer-events: none; }
+      .hook-line-1, .hook-line-2 { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+      .title-xl { font-size: 74px; line-height: 1.04; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene01-hook" data-start="0" data-duration="7" data-width="1080" data-height="1920">
+      <div class="kh-aura-orb" style="width:760px;height:760px;left:160px;top:360px;background:rgba(36,91,56,0.32);"></div>
+      <div class="kh-particle-layer" id="v-s01-p"></div>
+      <div class="seed-core" id="v-s01-seed"></div>
+
+      <svg class="grid-horizon" id="v-s01-grid" viewBox="0 0 1320 920" fill="none">
+        <line x1="660" y1="20" x2="40" y2="910" stroke="#A5C96A" stroke-opacity="0.45" stroke-width="2" />
+        <line x1="660" y1="20" x2="280" y2="910" stroke="#A5C96A" stroke-opacity="0.55" stroke-width="2.2" />
+        <line x1="660" y1="20" x2="660" y2="910" stroke="#A5C96A" stroke-opacity="0.65" stroke-width="2.4" />
+        <line x1="660" y1="20" x2="1040" y2="910" stroke="#A5C96A" stroke-opacity="0.55" stroke-width="2.2" />
+        <line x1="660" y1="20" x2="1280" y2="910" stroke="#A5C96A" stroke-opacity="0.45" stroke-width="2" />
+        <line x1="160" y1="300" x2="1160" y2="300" stroke="#A5C96A" stroke-opacity="0.25" stroke-width="1.8" />
+        <line x1="80" y1="520" x2="1240" y2="520" stroke="#A5C96A" stroke-opacity="0.38" stroke-width="2" />
+        <line x1="20" y1="760" x2="1300" y2="760" stroke="#A5C96A" stroke-opacity="0.5" stroke-width="2.4" />
+      </svg>
+
+      <div class="hook-center">
+        <div class="kh-outline-word outline-flash" id="v-s01-flash">EVOLVING</div>
+        <div class="hook-line-1" id="v-s01-b1">
+          <div class="kh-kicker" style="font-size:19px;"><span class="kh-dot"></span><span>THE KHEDUT · AGRI-TECH</span></div>
+          <h1 class="kh-display title-xl">AGRICULTURE IS <span class="accent">EVOLVING.</span></h1>
+        </div>
+        <div class="hook-line-2" id="v-s01-b2">
+          <h2 class="kh-display title-xl">ARE WE READY FOR <span class="accent">THE FUTURE?</span></h2>
+          <p class="kh-sub" style="font-size:28px;">Smart Agriculture. Better Decisions.</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#v-s01-p", tl, { count: 24, duration: 7.0, width: 1080, height: 1920 });
+      tl.fromTo("#v-s01-seed", { scale: 0.4, opacity: 0.9 }, { scale: 3.0, opacity: 0.15, duration: 1.6, ease: "power2.out" }, 0);
+      tl.fromTo("#v-s01-grid", { opacity: 0.15, scale: 0.86, y: 60 }, { opacity: 1, scale: 1.15, y: -24, duration: 7.0, ease: "power1.inOut" }, 0);
+      tl.fromTo("#v-s01-flash", { opacity: 0, scale: 1.15 }, { opacity: 0.25, scale: 1, duration: 0.35, ease: "expo.out" }, 0.35);
+      tl.to("#v-s01-flash", { opacity: 0, scale: 0.94, duration: 0.45, ease: "power2.in" }, 1.0);
+      tl.fromTo("#v-s01-b1", { opacity: 0, y: 28, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 0.45);
+      tl.to("#v-s01-b1", { opacity: 0, y: -26, duration: 0.38, ease: "power3.in" }, 3.15);
+      tl.fromTo("#v-s01-b2", { opacity: 0, y: 28, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 3.5);
+      tl.to("#v-s01-b2", { opacity: 0.3, scale: 1.04, duration: 0.25, ease: "power2.in" }, 6.72);
+      window.__timelines["scene01-hook"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

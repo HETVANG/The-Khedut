@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+      .part-layer {
+        position: absolute; inset: 64px 104px; z-index: 5;
+        display: grid; grid-template-columns: 0.92fr 1.08fr; align-items: center; gap: 56px;
+        opacity: 0;
+      }
+      .copy-col { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+      .part-h2 { font-size: 76px; line-height: 1.03; }
+      .ui-glass { padding: 36px 40px; }
+
+      .loc-bar {
+        display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px;
+        background: rgba(165, 201, 106, 0.14); border: 1px solid rgba(165, 201, 106, 0.36);
+        font-size: 21px; font-weight: 600; color: #a5c96a; margin-bottom: 22px;
+      }
+      .w-cards { display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px; }
+      .w-card {
+        padding: 20px 24px; border-radius: 18px; background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12); display: flex; align-items: center; gap: 20px;
+      }
+      .w-icon {
+        width: 52px; height: 52px; border-radius: 14px; background: rgba(36, 91, 56, 0.55);
+        border: 1px solid rgba(165, 201, 106, 0.45); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      }
+      .w-title { font-family: "Outfit", sans-serif; font-size: 28px; font-weight: 700; color: #ffffff; }
+      .w-desc { font-size: 21px; color: #cbd5e1; margin-top: 2px; }
+      .forecast-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; align-items: flex-end; height: 90px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+      .f-col { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+      .f-bar { width: 100%; border-radius: 8px; background: linear-gradient(180deg, #a5c96a 0%, #245b38 100%); transform-origin: bottom center; }
+      .f-day { font-size: 18px; font-weight: 600; color: #94a3b8; }
+
+      /* Mandi Part B */
+      .m-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+      .m-chip { padding: 8px 18px; border-radius: 999px; font-size: 20px; font-weight: 600; background: rgba(255,255,255,0.08); color: #cbd5e1; }
+      .m-chip.on { background: #245b38; color: #ffffff; border: 1px solid #a5c96a; }
+      .m-chart-box {
+        padding: 24px 26px; border-radius: 20px; background: rgba(3, 8, 5, 0.56);
+        border: 1px solid rgba(165, 201, 106, 0.25); margin-bottom: 22px;
+      }
+      .m-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .m-stat { padding: 16px 18px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(165,201,106,0.2); }
+      .m-lbl { font-size: 18px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+      .m-val { font-family: "Outfit", sans-serif; font-size: 24px; font-weight: 700; color: #ffffff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene05-weather-mandi" data-start="31" data-duration="9" data-width="1920" data-height="1080">
+      <div class="kh-aura-orb" style="width:820px;height:820px;left:880px;top:120px;background:rgba(36,91,56,0.34);"></div>
+      <div class="kh-particle-layer" id="s05-particles"></div>
+
+      <!-- PART A: 0.0s - 4.5s SMART WEATHER ADVISORIES -->
+      <div class="part-layer kh-glass-perspective" id="s05-part-a">
+        <div class="copy-col">
+          <div class="kh-kicker"><span class="kh-dot"></span><span>METEOROLOGICAL TELEMETRY</span></div>
+          <h2 class="kh-display part-h2">SMART WEATHER <span class="accent">ADVISORIES</span></h2>
+          <p class="kh-sub">Hourly &amp; 7-day agricultural forecasts, rain probabilities, and spray window suitability.</p>
+        </div>
+
+        <div class="kh-floating-dashboard ui-glass" id="s05-w-dash">
+          <div class="loc-bar">📍 Rajkot, Gujarat · Localized Weather &amp; Spray Advisory</div>
+          <div class="w-cards">
+            <div class="w-card" id="wc-1">
+              <div class="w-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
+              <div><div class="w-title">Hourly &amp; 7-Day Forecast</div><div class="w-desc">Temperature &amp; precipitation tracking by farm pin</div></div>
+            </div>
+            <div class="w-card" id="wc-2">
+              <div class="w-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#A5C96A" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div><div class="w-title">Spray Suitability Radar</div><div class="w-desc">Wind &amp; rain guidance before spraying fields</div></div>
+            </div>
+            <div class="w-card" id="wc-3">
+              <div class="w-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+              <div><div class="w-title">Monsoon, Frost &amp; Heat Alerts</div><div class="w-desc">Early warnings for shifting local conditions</div></div>
+            </div>
+          </div>
+          <div class="forecast-bars">
+            <div class="f-col"><div class="f-bar wb" style="height:48px;"></div><span class="f-day">D1</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:56px;"></div><span class="f-day">D2</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:42px;"></div><span class="f-day">D3</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:64px;"></div><span class="f-day">D4</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:58px;"></div><span class="f-day">D5</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:52px;"></div><span class="f-day">D6</span></div>
+            <div class="f-col"><div class="f-bar wb" style="height:60px;"></div><span class="f-day">D7</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PART B: 4.5s - 9.0s LIVE MANDI PRICES -->
+      <div class="part-layer kh-glass-perspective" id="s05-part-b">
+        <div class="copy-col">
+          <div class="kh-kicker"><span class="kh-dot"></span><span>eNAM &amp; AGMARKNET APMC</span></div>
+          <h2 class="kh-display part-h2">LIVE <span class="accent">MANDI PRICES</span></h2>
+          <p class="kh-sub">Track nearby regional APMC commodities, 7-day trends, and distance-filtered markets.</p>
+        </div>
+
+        <div class="kh-floating-dashboard ui-glass" id="s05-m-dash">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+            <span style="font-family:Outfit,sans-serif;font-size:28px;font-weight:800;color:#ffffff;">Official APMC Mandi Index</span>
+            <span style="font-size:19px;font-weight:700;color:#a5c96a;">eNAM / Agmarknet</span>
+          </div>
+          <div class="m-chips">
+            <span class="m-chip on">Within 50 km</span>
+            <span class="m-chip">Use My Location</span>
+            <span class="m-chip">District Filter</span>
+            <span class="m-chip on">7-Day Trend</span>
+          </div>
+          <div class="m-chart-box">
+            <svg viewBox="0 0 780 210" width="100%" height="210">
+              <line x1="20" y1="50" x2="760" y2="50" stroke="rgba(165,201,106,0.14)" stroke-width="1.5" />
+              <line x1="20" y1="115" x2="760" y2="115" stroke="rgba(165,201,106,0.14)" stroke-width="1.5" />
+              <line x1="20" y1="180" x2="760" y2="180" stroke="rgba(165,201,106,0.14)" stroke-width="1.5" />
+              <path id="s05-m-area" d="M 24 162 L 146 144 L 268 152 L 390 112 L 512 122 L 634 78 L 756 48 L 756 190 L 24 190 Z" fill="rgba(165,201,106,0.14)" />
+              <path id="s05-m-line" d="M 24 162 L 146 144 L 268 152 L 390 112 L 512 122 L 634 78 L 756 48" fill="none" stroke="#A5C96A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="756" cy="48" r="9" fill="#FFFFFF" stroke="#245B38" stroke-width="4" />
+            </svg>
+          </div>
+          <div class="m-stats">
+            <div class="m-stat"><div class="m-lbl">Modal Market Rate</div><div class="m-val">Live Feed</div></div>
+            <div class="m-stat"><div class="m-lbl">Regional Average</div><div class="m-val">District Index</div></div>
+            <div class="m-stat"><div class="m-lbl">Price Range</div><div class="m-val">Min – Max</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#s05-particles", tl, { count: 20, duration: 9.0 });
+
+      // Part A: Weather (0.0s - 4.5s)
+      tl.fromTo("#s05-part-a", { opacity: 1, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0);
+      tl.fromTo("#s05-w-dash", { rotateY: -16, rotateX: 6, scale: 0.94 }, { rotateY: -5, rotateX: 2, scale: 1, duration: 0.75, ease: "expo.out" }, 0);
+      tl.fromTo("#wc-1, #wc-2, #wc-3", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.14, ease: "expo.out" }, 0.3);
+      tl.fromTo(".wb", { scaleY: 0.1 }, { scaleY: 1, duration: 0.7, stagger: 0.07, ease: "expo.out" }, 0.8);
+      tl.to("#s05-part-a", { opacity: 0, y: -24, duration: 0.25, ease: "power3.in" }, 4.1);
+
+      // Part B: Mandi (4.35s - 9.0s)
+      tl.fromTo("#s05-part-b", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 4.35);
+      tl.fromTo("#s05-m-dash", { rotateY: 14, rotateX: 5, scale: 0.94 }, { rotateY: -5, rotateX: 2, scale: 1, duration: 0.75, ease: "expo.out" }, 4.35);
+      tl.fromTo("#s05-m-line", { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 1.8, ease: "power2.out" }, 4.9);
+      tl.fromTo("#s05-m-area", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power1.out" }, 5.6);
+
+      window.__timelines["scene05-weather-mandi"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

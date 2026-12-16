@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+      .v-col { position: absolute; left: 124px; right: 270px; top: 300px; bottom: 520px; z-index: 5; display: flex; flex-direction: column; gap: 18px; }
+      .scanner-title { font-size: 48px; line-height: 1.06; }
+      .phone-body { width: 100%; height: 610px; }
+      .app-header { padding: 38px 20px 14px 20px; background: #0f172a; border-bottom: 1px solid rgba(165,201,106,0.2); display: flex; justify-content: space-between; align-items: center; }
+      .app-brand { font-family: "Outfit", sans-serif; font-size: 20px; font-weight: 800; color: #a5c96a; }
+      .app-mode { font-size: 16px; font-weight: 700; color: #ffffff; background: #245b38; padding: 4px 12px; border-radius: 999px; }
+      .leaf-frame { position: relative; height: 290px; margin: 14px; border-radius: 18px; overflow: hidden; border: 2px solid rgba(165,201,106,0.5); }
+      .leaf-frame img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 55%; transform: scale(1.2); }
+      .phone-result { margin: 0 14px; padding: 14px 16px; border-radius: 16px; background: rgba(15,23,42,0.94); border: 1.5px solid rgba(165,201,106,0.42); }
+      .pr-title { font-family: "Outfit", sans-serif; font-size: 23px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+      .pr-list { font-size: 19px; line-height: 1.35; color: #cbd5e1; }
+      .stats-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .stat-glass { padding: 14px 18px; border-radius: 16px; background: rgba(15,23,42,0.86); border: 1.5px solid rgba(165,201,106,0.28); }
+      .stat-num { font-family: "Outfit", sans-serif; font-size: 32px; font-weight: 800; color: #a5c96a; }
+      .stat-cap { font-size: 19px; color: #d6e3d3; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene04-scanner" data-start="23" data-duration="8" data-width="1080" data-height="1920">
+      <div class="kh-aura-orb" style="width:760px;height:760px;left:160px;top:360px;background:rgba(36,91,56,0.32);"></div>
+      <div class="kh-particle-layer" id="v-s04-p"></div>
+
+      <div class="v-col">
+        <div class="kh-kicker" id="v-s04-kicker" style="font-size:18px;align-self:flex-start;"><span class="kh-dot"></span><span>AI CROP PATHOLOGY</span></div>
+        <h2 class="kh-display scanner-title" id="v-s04-title">AI CROP PATHOLOGY <span class="accent">SCANNER</span></h2>
+        <p class="kh-sub" id="v-s04-sub" style="font-size:24px;">Identify crop symptoms. Understand the next steps.</p>
+
+        <div class="kh-phone-mockup phone-body" id="v-s04-phone">
+          <div class="kh-phone-notch"></div>
+          <div class="kh-phone-screen">
+            <div class="app-header"><span class="app-brand">AI Leaf Diagnosis</span><span class="app-mode">Scan Crop</span></div>
+            <div class="leaf-frame">
+              <img src="assets/images/farmer_leaf_9x16.jpg" alt="Crop leaf diagnosis viewfinder" />
+              <div class="kh-scan-beam" id="v-s04-beam"></div>
+            </div>
+            <div class="phone-result" id="v-s04-res">
+              <div class="pr-title">Diagnostic Assessment Ready</div>
+              <div class="pr-list">• Leaf pathology symptom check<br />• Biological &amp; chemical guidance</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-pair" id="v-s04-stats">
+          <div class="stat-glass"><div class="stat-num">100,000+</div><div class="stat-cap">Crop Scans</div></div>
+          <div class="stat-glass"><div class="stat-num">95%+</div><div class="stat-cap">Lab Accuracy</div></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#v-s04-p", tl, { count: 16, duration: 8.0, width: 1080, height: 1920 });
+      tl.fromTo("#v-s04-kicker, #v-s04-title, #v-s04-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.1, ease: "expo.out" }, 0.05);
+      tl.fromTo("#v-s04-phone", { opacity: 0, y: 28, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "expo.out" }, 0.15);
+      tl.fromTo("#v-s04-beam", { y: 10 }, { y: 268, duration: 1.5, repeat: 2, yoyo: true, ease: "power1.inOut" }, 0.9);
+      tl.fromTo("#v-s04-res", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 2.2);
+      tl.fromTo("#v-s04-stats", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 2.9);
+      window.__timelines["scene04-scanner"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

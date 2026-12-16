@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root {
+        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%);
+        font-family: "Inter", sans-serif; color: #ffffff;
+      }
+      .s06-v {
+        position: absolute; left: 124px; right: 270px; top: 300px; bottom: 540px;
+        z-index: 5; display: flex; flex-direction: column; gap: 18px;
+      }
+      .h-title { font-size: 46px; line-height: 1.04; }
+      .mod-v { padding: 20px 22px; }
+      .mod-num { font-size: 17px; font-weight: 700; color: #a5c96a; letter-spacing: 0.12em; margin-bottom: 4px; }
+      .mod-name { font-family: "Outfit", sans-serif; font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 10px; }
+      .bar-row { margin-bottom: 8px; }
+      .bar-lbl { display: flex; justify-content: space-between; font-size: 18px; font-weight: 600; color: #e6efe4; margin-bottom: 4px; }
+      .bar-bg { width: 100%; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+      .bar-val { height: 100%; border-radius: 999px; transform-origin: left center; }
+      .cop-chips { display: flex; flex-direction: column; gap: 8px; }
+      .cop-chip { padding: 10px 14px; border-radius: 12px; background: rgba(36,91,56,0.36); border-left: 4px solid #a5c96a; font-size: 19px; font-weight: 600; color: #fcd34d; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene06-smart-farming" data-start="40" data-duration="9" data-width="1080" data-height="1920">
+      <div class="kh-aura-orb" style="width:740px;height:740px;left:170px;top:380px;background:rgba(36,91,56,0.30);"></div>
+      <div class="kh-particle-layer" id="v-s06-p"></div>
+
+      <div class="s06-v">
+        <div class="kh-kicker" style="font-size:17px;align-self:flex-start;"><span class="kh-dot"></span><span>AGRONOMIC STACK</span></div>
+        <h2 class="kh-display h-title">SMARTER <span class="accent">FARM MANAGEMENT</span></h2>
+
+        <div class="kh-feature-card mod-v" id="vm-irr">
+          <div class="mod-num">01 / HYDRO-TELEMETRY</div>
+          <div class="mod-name">Smart Irrigation Planner</div>
+          <div class="bar-row"><div class="bar-lbl"><span>Soil Moisture Balance</span><span style="color:#93c5fd;">Synced</span></div><div class="bar-bg"><div class="bar-val" id="vb-irr" style="width:82%;background:#60a5fa;"></div></div></div>
+        </div>
+
+        <div class="kh-feature-card mod-v" id="vm-npk">
+          <div class="mod-num">02 / SOIL CHEMISTRY · pH 6.5</div>
+          <div class="mod-name">Digital Soil NPK Balance</div>
+          <div class="bar-row"><div class="bar-lbl"><span>Nitrogen (N)</span><span>240 kg/ha</span></div><div class="bar-bg"><div class="bar-val" id="vb-n" style="width:80%;background:#a5c96a;"></div></div></div>
+          <div class="bar-row"><div class="bar-lbl"><span>Phosphorus (P)</span><span>45 kg/ha</span></div><div class="bar-bg"><div class="bar-val" id="vb-p" style="width:58%;background:#4f8a4b;"></div></div></div>
+          <div class="bar-row" style="margin-bottom:0;"><div class="bar-lbl"><span>Potassium (K)</span><span>180 kg/ha</span></div><div class="bar-bg"><div class="bar-val" id="vb-k" style="width:72%;background:#fcd34d;"></div></div></div>
+        </div>
+
+        <div class="kh-feature-card mod-v" id="vm-cop">
+          <div class="mod-num">03 / 24/7 ASSISTANT</div>
+          <div class="mod-name">AI Farm Copilot</div>
+          <div class="cop-chips">
+            <div class="cop-chip">Today's Prioritized Tasks</div>
+            <div class="cop-chip">7-Day Plan &amp; Proactive Insights</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#v-s06-p", tl, { count: 16, duration: 9.0, width: 1080, height: 1920 });
+      tl.fromTo("#vm-irr, #vm-npk, #vm-cop", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.48, stagger: 0.35, ease: "expo.out" }, 0.15);
+      tl.fromTo("#vb-irr", { scaleX: 0 }, { scaleX: 1, duration: 0.85, ease: "expo.out" }, 0.65);
+      tl.fromTo("#vb-n, #vb-p, #vb-k", { scaleX: 0 }, { scaleX: 1, duration: 0.85, stagger: 0.12, ease: "expo.out" }, 2.2);
+      tl.to("#vm-irr", { borderColor: "#a5c96a", duration: 0.3 }, 0.65);
+      tl.to("#vm-npk", { borderColor: "#a5c96a", duration: 0.3 }, 2.2);
+      tl.to("#vm-cop", { borderColor: "#a5c96a", duration: 0.3 }, 4.6);
+      window.__timelines["scene06-smart-farming"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

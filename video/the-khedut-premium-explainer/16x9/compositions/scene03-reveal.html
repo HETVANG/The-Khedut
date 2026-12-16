@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+      .reveal-layout {
+        position: relative; z-index: 5; width: 100%; height: 100%;
+        display: grid; grid-template-columns: 0.96fr 1.04fr; align-items: center;
+        gap: 64px; padding: 72px 104px;
+      }
+      .left-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+      .emblem-stage { position: relative; display: flex; align-items: center; gap: 28px; perspective: 1200px; }
+      .emblem-halo {
+        position: absolute; width: 260px; height: 260px; left: -20px; top: -40px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(165, 201, 106, 0.34) 0%, transparent 72%);
+        filter: blur(22px);
+      }
+      .emblem-3d { height: 180px; width: auto; position: relative; z-index: 2; filter: drop-shadow(0 18px 42px rgba(165, 201, 106, 0.25)); }
+      .brand-h1 { font-size: 94px; line-height: 0.98; }
+      .brand-pos { font-family: "Outfit", sans-serif; font-size: 38px; font-weight: 700; color: #a5c96a; letter-spacing: -0.01em; }
+      .shot-wrap { height: 610px; }
+      .shot-img { width: 100%; height: calc(100% - 46px); object-fit: cover; object-position: top center; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene03-reveal" data-start="15" data-duration="8" data-width="1920" data-height="1080">
+      <div class="kh-aura-orb" style="width:1100px;height:1100px;left:420px;top:-80px;background:rgba(36,91,56,0.34);"></div>
+      <div class="kh-particle-layer" id="s03-particles"></div>
+
+      <div class="reveal-layout" id="s03-iris">
+        <div class="left-brand">
+          <div class="emblem-stage">
+            <div class="emblem-halo" id="s03-halo"></div>
+            <img class="emblem-3d" id="s03-logo" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+          </div>
+          <div class="kh-kicker" id="s03-kicker"><span class="kh-dot"></span><span>INTRODUCING</span></div>
+          <h1 class="kh-display brand-h1" id="s03-title">THE KHEDUT</h1>
+          <p class="brand-pos" id="s03-pos">SMART AGRICULTURE. BETTER DECISIONS.</p>
+          <p class="kh-sub" id="s03-sub" style="font-size:26px;">
+            Intelligent crop pathology, hyper-local weather, live mandi telemetry, and 24/7 agronomic AI built for India.
+          </p>
+        </div>
+
+        <div class="kh-glass-perspective">
+          <div class="kh-floating-dashboard shot-wrap" id="s03-dash">
+            <div class="kh-browser-top">
+              <div class="kh-chrome-dots"><span></span><span></span><span></span></div>
+              <div class="kh-chrome-url">https://the-khedut-jet.vercel.app</div>
+              <div style="width:42px;"></div>
+            </div>
+            <img class="shot-img" id="s03-web" src="assets/ui/web_dark_hero_desktop.png" alt="The Khedut official dark theme interface" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#s03-particles", tl, { count: 22, duration: 8.0 });
+
+      tl.fromTo("#s03-iris", { clipPath: "circle(18% at 28% 36%)" }, { clipPath: "circle(140% at 50% 50%)", duration: 0.7, ease: "expo.out" }, 0);
+      tl.fromTo("#s03-logo", { opacity: 0.6, scale: 0.78, rotateY: -22 }, { opacity: 1, scale: 1, rotateY: 0, duration: 0.9, ease: "expo.out" }, 0);
+      tl.fromTo("#s03-kicker", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0.3);
+      tl.fromTo("#s03-title", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power4.out" }, 0.45);
+      tl.fromTo("#s03-pos", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, 1.1);
+      tl.fromTo("#s03-sub", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 1.55);
+
+      // 3D floating website stage settles into smooth parallax glide
+      tl.fromTo(
+        "#s03-dash",
+        { opacity: 0, rotateY: -18, rotateX: 8, y: 36, scale: 0.92 },
+        { opacity: 1, rotateY: -8, rotateX: 3, y: 0, scale: 1, duration: 1.0, ease: "expo.out" },
+        0.55
+      );
+      tl.to("#s03-dash", { rotateY: -3, y: -10, duration: 6.2, ease: "sine.inOut" }, 1.6);
+
+      window.__timelines["scene03-reveal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+      .bg-wrap { position: absolute; inset: -32px; z-index: 1; }
+      .bg-photo { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.76) saturate(0.95); display: block; }
+      .dark-emerald-veil {
+        position: absolute; inset: 0; z-index: 2;
+        background: radial-gradient(circle at 50% 48%, rgba(12, 32, 20, 0.78) 0%, rgba(3, 8, 5, 0.88) 70%, rgba(3, 8, 5, 0.96) 100%);
+      }
+      .network-svg { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+      .closing-glass {
+        position: relative; z-index: 6; text-align: center;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 52px 88px; border-radius: 34px;
+        background: rgba(12, 32, 20, 0.68); border: 1.5px solid rgba(165, 201, 106, 0.38);
+        box-shadow: 0 36px 88px rgba(0, 0, 0, 0.65);
+      }
+      .c-logo { height: 170px; width: auto; margin-bottom: 20px; filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45)); }
+      .c-title { font-size: 92px; letter-spacing: 0.04em; line-height: 1; margin-bottom: 14px; }
+      .c-pos { font-family: "Outfit", sans-serif; font-size: 36px; font-weight: 700; color: #a5c96a; margin-bottom: 10px; }
+      .c-emp { font-family: "Inter", sans-serif; font-size: 29px; font-weight: 500; color: #e6efe4; margin-bottom: 34px; }
+      .cta-row { display: flex; align-items: center; gap: 24px; }
+      .cta-btn {
+        padding: 18px 42px; border-radius: 999px;
+        background: linear-gradient(135deg, #245b38 0%, #3a723d 100%); border: 1.5px solid #a5c96a;
+        font-family: "Outfit", sans-serif; font-size: 31px; font-weight: 700; color: #ffffff;
+      }
+      .url-tag {
+        padding: 18px 34px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(165, 201, 106, 0.35);
+        font-family: "Inter", sans-serif; font-size: 28px; font-weight: 600; color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene08-closing" data-start="55" data-duration="10" data-width="1920" data-height="1080">
+      <div class="bg-wrap" id="s08-cam" data-layout-allow-overflow>
+        <img class="bg-photo" src="assets/images/horizon_farm.jpg" alt="Thriving Indian agricultural horizon" />
+      </div>
+      <div class="dark-emerald-veil"></div>
+
+      <!-- Subtle glowing digital connection links over field landscape -->
+      <svg class="network-svg" viewBox="0 0 1920 1080" fill="none">
+        <path id="net-1" d="M 120 900 L 420 790 L 760 860 L 1160 760 L 1540 830 L 1820 740" stroke="#A5C96A" stroke-opacity="0.32" stroke-width="2" />
+        <circle cx="420" cy="790" r="5" fill="#A5C96A" fill-opacity="0.6" />
+        <circle cx="1160" cy="760" r="5" fill="#A5C96A" fill-opacity="0.6" />
+        <circle cx="1540" cy="830" r="5" fill="#A5C96A" fill-opacity="0.6" />
+      </svg>
+
+      <div class="kh-particle-layer" id="s08-particles"></div>
+
+      <div class="closing-glass" id="s08-card">
+        <img class="c-logo" id="s08-logo" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+        <h1 class="kh-display c-title" id="s08-title">THE KHEDUT</h1>
+        <p class="c-pos" id="s08-pos">SMART AGRICULTURE. BETTER DECISIONS.</p>
+        <p class="c-emp" id="s08-emp">EMPOWERING AGRICULTURE THROUGH TECHNOLOGY.</p>
+        <div class="cta-row" id="s08-cta">
+          <div class="cta-btn">EXPLORE THE KHEDUT</div>
+          <div class="url-tag">https://the-khedut-jet.vercel.app/</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#s08-particles", tl, { count: 24, duration: 10.0 });
+
+      tl.fromTo("#s08-cam", { scale: 1.12, y: 12 }, { scale: 1.02, y: -8, duration: 10.0, ease: "power1.out" }, 0);
+      tl.fromTo("#net-1", { strokeDasharray: 2200, strokeDashoffset: 2200 }, { strokeDashoffset: 0, duration: 2.2, ease: "power2.out" }, 0.2);
+      tl.fromTo("#s08-card", { opacity: 0.7, scale: 0.94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "expo.out" }, 0);
+      tl.fromTo("#s08-logo, #s08-title", { opacity: 0.6, y: 12 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: "expo.out" }, 0.05);
+      tl.fromTo("#s08-pos, #s08-emp", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.14, ease: "expo.out" }, 0.45);
+      tl.fromTo("#s08-cta", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.3)" }, 1.15);
+
+      window.__timelines["scene08-closing"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

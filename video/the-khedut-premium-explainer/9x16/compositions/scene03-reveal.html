@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="components/khedut-kit.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="components/khedut-kit.js"></script>
+    <style>
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #0c2014 0%, #06100a 58%, #030805 100%); font-family: "Inter", sans-serif; color: #ffffff; }
+      .v-reveal { position: absolute; left: 124px; right: 270px; top: 280px; bottom: 440px; z-index: 5; display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; gap: 16px; }
+      .emblem-3d { height: 160px; width: auto; filter: drop-shadow(0 18px 40px rgba(165,201,106,0.28)); }
+      .brand-h1 { font-size: 72px; line-height: 1; }
+      .brand-pos { font-family: "Outfit", sans-serif; font-size: 30px; font-weight: 700; color: #a5c96a; }
+      .mini-web { width: 100%; height: 470px; margin-top: 6px; }
+      .mini-img { width: 100%; height: calc(100% - 46px); object-fit: cover; object-position: top center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene03-reveal" data-start="15" data-duration="8" data-width="1080" data-height="1920">
+      <div class="kh-aura-orb" style="width:760px;height:760px;left:160px;top:360px;background:rgba(36,91,56,0.34);"></div>
+      <div class="kh-particle-layer" id="v-s03-p"></div>
+
+      <div class="v-reveal kh-glass-perspective" id="v-s03-iris">
+        <img class="emblem-3d" id="v-s03-logo" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+        <div class="kh-kicker" id="v-s03-kicker" style="font-size:19px;"><span class="kh-dot"></span><span>INTRODUCING</span></div>
+        <h1 class="kh-display brand-h1" id="v-s03-title">THE KHEDUT</h1>
+        <p class="brand-pos" id="v-s03-pos">SMART AGRICULTURE.<br />BETTER DECISIONS.</p>
+        <div class="kh-floating-dashboard mini-web" id="v-s03-dash">
+          <div class="kh-browser-top"><div class="kh-chrome-dots"><span></span><span></span></div><div class="kh-chrome-url" style="font-size:16px;">the-khedut-jet.vercel.app</div><div style="width:20px;"></div></div>
+          <img class="mini-img" src="assets/ui/web_dark_hero_mobile.png" alt="The Khedut dark mobile interface" />
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      KhedutKit.mountParticles("#v-s03-p", tl, { count: 20, duration: 8.0, width: 1080, height: 1920 });
+      tl.fromTo("#v-s03-iris", { clipPath: "circle(20% at 50% 34%)" }, { clipPath: "circle(140% at 50% 45%)", duration: 0.7, ease: "expo.out" }, 0);
+      tl.fromTo("#v-s03-logo", { opacity: 0.7, scale: 0.8, rotateY: -18 }, { opacity: 1, scale: 1, rotateY: 0, duration: 0.85, ease: "expo.out" }, 0);
+      tl.fromTo("#v-s03-kicker, #v-s03-title, #v-s03-pos", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.14, ease: "expo.out" }, 0.35);
+      tl.fromTo("#v-s03-dash", { opacity: 0, y: 24, rotateX: 8 }, { opacity: 1, y: 0, rotateX: 2, duration: 0.75, ease: "expo.out" }, 0.75);
+      window.__timelines["scene03-reveal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

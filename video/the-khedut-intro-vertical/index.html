@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>The Khedut — Official Brand Film (9:16 Vertical)</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0c2014;
+        --ink: #f5f8f4;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="57.5"
+      data-width="1080"
+      data-height="1920"
+    >
+      <!-- Visual Scenes (Track 0) -->
+      <div
+        id="v-comp-scene1"
+        class="composition"
+        data-composition-id="scene1-dawn"
+        data-start="0"
+        data-duration="7"
+        data-track-index="0"
+        data-composition-src="compositions/scene1-dawn.html"
+      ></div>
+      <div
+        id="v-comp-scene2"
+        class="composition"
+        data-composition-id="scene2-challenge"
+        data-start="7"
+        data-duration="8.5"
+        data-track-index="0"
+        data-composition-src="compositions/scene2-challenge.html"
+      ></div>
+      <div
+        id="v-comp-scene3"
+        class="composition"
+        data-composition-id="scene3-reveal"
+        data-start="15.5"
+        data-duration="9.5"
+        data-track-index="0"
+        data-composition-src="compositions/scene3-reveal.html"
+      ></div>
+      <div
+        id="v-comp-scene4"
+        class="composition"
+        data-composition-id="scene4-platform"
+        data-start="25"
+        data-duration="24"
+        data-track-index="0"
+        data-composition-src="compositions/scene4-platform.html"
+      ></div>
+      <div
+        id="v-comp-scene5"
+        class="composition"
+        data-composition-id="scene5-closing"
+        data-start="49"
+        data-duration="8.5"
+        data-track-index="0"
+        data-composition-src="compositions/scene5-closing.html"
+      ></div>
+
+      <!-- Track 1: CC0 Warm Acoustic Background Score -->
+      <audio
+        id="v-bgm-plains"
+        src="assets/audio/bgm_plains_acoustic.wav"
+        data-start="0"
+        data-duration="57.5"
+        data-track-index="1"
+        volume="0.14"
+      ></audio>
+
+      <!-- Track 2: English Narration -->
+      <audio id="v-vo-1" src="assets/audio/vo_1_dawn.wav" data-start="0.55" data-duration="4.36" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-2" src="assets/audio/vo_2_challenge.wav" data-start="7.35" data-duration="7.48" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-3" src="assets/audio/vo_3_reveal.wav" data-start="16.05" data-duration="8.32" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-4a" src="assets/audio/vo_4a_platform.wav" data-start="25.45" data-duration="11.63" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-4b" src="assets/audio/vo_4b_platform.wav" data-start="37.7" data-duration="10.65" data-track-index="2" volume="1"></audio>
+      <audio id="v-vo-5" src="assets/audio/vo_5_closing.wav" data-start="49.55" data-duration="5.79" data-track-index="2" volume="1"></audio>
+
+      <!-- Track 3 & Track 4: SFX Cues -->
+      <audio id="v-sfx-1" src="assets/sfx/chime.mp3" data-start="0.2" data-duration="2.5" data-track-index="3" volume="0.20"></audio>
+      <audio id="v-sfx-2" src="assets/sfx/whoosh-short.mp3" data-start="6.65" data-duration="0.57" data-track-index="3" volume="0.22"></audio>
+      <audio id="v-sfx-3" src="assets/sfx/impact-bass-1.mp3" data-start="7.1" data-duration="2.12" data-track-index="4" volume="0.22"></audio>
+      <audio id="v-sfx-4" src="assets/sfx/click-soft.mp3" data-start="8.3" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-5" src="assets/sfx/click-soft.mp3" data-start="10.2" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-6" src="assets/sfx/click-soft.mp3" data-start="12.1" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-7" src="assets/sfx/chime.mp3" data-start="15.6" data-duration="2.5" data-track-index="3" volume="0.30"></audio>
+      <audio id="v-sfx-8" src="assets/sfx/sparkle.mp3" data-start="18.1" data-duration="1.8" data-track-index="3" volume="0.20"></audio>
+      <audio id="v-sfx-9" src="assets/sfx/whoosh-short.mp3" data-start="25.02" data-duration="0.57" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-10" src="assets/sfx/ping.mp3" data-start="29.3" data-duration="1.32" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-11" src="assets/sfx/click-soft.mp3" data-start="33.9" data-duration="0.37" data-track-index="3" volume="0.26"></audio>
+      <audio id="v-sfx-12" src="assets/sfx/pop.mp3" data-start="37.8" data-duration="0.72" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-13" src="assets/sfx/ping.mp3" data-start="41.8" data-duration="1.32" data-track-index="3" volume="0.24"></audio>
+      <audio id="v-sfx-14" src="assets/sfx/chime.mp3" data-start="49.15" data-duration="2.5" data-track-index="3" volume="0.28"></audio>
+      <audio id="v-sfx-15" src="assets/sfx/click.mp3" data-start="53.6" data-duration="0.37" data-track-index="3" volume="0.22"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to({}, { duration: 57.5 }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

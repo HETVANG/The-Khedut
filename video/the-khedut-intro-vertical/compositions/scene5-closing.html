@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      .bg-wrap { position: absolute; inset: -28px; will-change: transform; }
+      .bg-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .scrim { position: absolute; inset: 0; background: radial-gradient(circle at 48% 46%, rgba(12,32,20,0.84) 0%, rgba(12,32,20,0.68) 55%, rgba(12,32,20,0.90) 100%); }
+      .closing-card {
+        position: absolute; left: 124px; right: 260px; top: 470px; z-index: 3; text-align: center;
+        display: flex; flex-direction: column; align-items: center; padding: 48px 36px;
+        border-radius: 32px; background: rgba(12,32,20,0.58); border: 1.5px solid rgba(165,201,106,0.35);
+      }
+      .closing-emblem { height: 170px; width: auto; margin-bottom: 24px; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.38)); }
+      .closing-brand { font-family: "Outfit", sans-serif; font-size: 76px; font-weight: 800; letter-spacing: 0.05em; line-height: 1.04; color: #ffffff; margin-bottom: 16px; }
+      .closing-tagline { font-family: "Outfit", sans-serif; font-size: 36px; font-weight: 600; line-height: 1.28; color: #fcd34d; margin-bottom: 36px; }
+      .cta-pill { width: 100%; padding: 20px 32px; border-radius: 999px; background: linear-gradient(135deg, #245b38, #4f8a4b); border: 1.5px solid #a5c96a; color: #ffffff; font-family: "Outfit", sans-serif; font-size: 32px; font-weight: 700; margin-bottom: 18px; }
+      .url-pill { padding: 14px 28px; border-radius: 999px; background: rgba(245,248,244,0.14); border: 1.5px solid rgba(245,248,244,0.35); color: #f5f8f4; font-family: "Inter", sans-serif; font-size: 28px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene5-closing" data-start="49" data-duration="8.5" data-width="1080" data-height="1920">
+      <div class="bg-wrap" id="v-s5-cam" data-layout-allow-overflow><img class="bg-photo" src="assets/images/scene5_horizon_closing_9x16.jpg" alt="Farmer walking along emerald fields at sunset" /></div>
+      <div class="scrim"></div>
+      <div class="closing-card" id="v-s5-lock">
+        <img class="closing-emblem" id="v-s5-emb" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+        <h1 class="closing-brand" id="v-s5-br">THE KHEDUT</h1>
+        <p class="closing-tagline" id="v-s5-tag">Empowering Agriculture Through Technology.</p>
+        <div class="cta-pill" id="v-s5-cta">Explore The Khedut</div>
+        <div class="url-pill" id="v-s5-url">the-khedut-jet.vercel.app</div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#v-s5-cam", { scale: 1.10, y: 12 }, { scale: 1.02, y: -8, duration: 8.5, ease: "power1.out" }, 0);
+      tl.fromTo("#v-s5-lock", { opacity: 0.65, scale: 0.96, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#v-s5-emb, #v-s5-br", { opacity: 0.5, y: 10 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.08, ease: "expo.out" }, 0.05);
+      tl.fromTo("#v-s5-tag, #v-s5-cta, #v-s5-url", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.14, ease: "expo.out" }, 0.45);
+      window.__timelines["scene5-closing"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

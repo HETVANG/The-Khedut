@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0c2014; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0c2014; display: flex; align-items: center; justify-content: center; }
+      .bg-wrap { position: absolute; inset: -32px; will-change: transform; }
+      .bg-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .scrim-radial { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, rgba(12,32,20,0.78) 0%, rgba(12,32,20,0.62) 55%, rgba(12,32,20,0.84) 100%); }
+      .closing-card {
+        position: relative; z-index: 3; text-align: center; display: flex; flex-direction: column; align-items: center;
+        padding: 56px 96px; border-radius: 36px; background: rgba(12,32,20,0.56); border: 1.5px solid rgba(165,201,106,0.35);
+      }
+      .closing-emblem { height: 184px; width: auto; margin-bottom: 24px; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.38)); }
+      .closing-brand { font-family: "Outfit", sans-serif; font-size: 92px; font-weight: 800; letter-spacing: 0.05em; line-height: 1; color: #ffffff; margin-bottom: 18px; }
+      .closing-tagline { font-family: "Outfit", sans-serif; font-size: 40px; font-weight: 600; color: #fcd34d; margin-bottom: 40px; }
+      .cta-row { display: flex; align-items: center; gap: 28px; }
+      .cta-pill { padding: 18px 44px; border-radius: 999px; background: linear-gradient(135deg, #245b38, #4f8a4b); border: 1.5px solid #a5c96a; color: #ffffff; font-family: "Outfit", sans-serif; font-size: 32px; font-weight: 700; box-shadow: 0 14px 36px rgba(12,32,20,0.45); }
+      .url-pill { padding: 18px 34px; border-radius: 999px; background: rgba(245,248,244,0.14); border: 1.5px solid rgba(245,248,244,0.35); color: #f5f8f4; font-family: "Inter", sans-serif; font-size: 28px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene5-closing" data-start="49" data-duration="8.5" data-width="1920" data-height="1080">
+      <div class="bg-wrap" id="s5-camera" data-layout-allow-overflow>
+        <img class="bg-photo" src="assets/images/scene5_horizon_closing.jpg" alt="Indian farmer walking along green crop rows at golden sunset" />
+      </div>
+      <div class="scrim-radial"></div>
+      <div class="closing-card" id="s5-lockup">
+        <img class="closing-emblem" id="s5-emblem" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+        <h1 class="closing-brand" id="s5-brand">THE KHEDUT</h1>
+        <p class="closing-tagline" id="s5-tagline">Empowering Agriculture Through Technology.</p>
+        <div class="cta-row" id="s5-cta">
+          <div class="cta-pill">Explore The Khedut</div>
+          <div class="url-pill">the-khedut-jet.vercel.app</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s5-camera", { scale: 1.10, y: 12 }, { scale: 1.02, y: -6, duration: 8.5, ease: "power1.out" }, 0);
+      tl.fromTo("#s5-lockup", { opacity: 0.65, scale: 0.96, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0);
+      tl.fromTo("#s5-emblem, #s5-brand", { opacity: 0.5, y: 10 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.08, ease: "expo.out" }, 0.05);
+      tl.fromTo("#s5-tagline", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.45);
+      tl.fromTo("#s5-cta", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.8);
+      window.__timelines["scene5-closing"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

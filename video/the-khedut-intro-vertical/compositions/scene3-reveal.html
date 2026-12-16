@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      .botanical-canvas {
+        position: relative; width: 1080px; height: 1920px;
+        background: linear-gradient(160deg, #f7f9f5 0%, #e6efe4 100%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 300px 270px 440px 130px;
+      }
+      .contour-rings { position: absolute; inset: 0; pointer-events: none; opacity: 0.45; }
+      .emblem-img { position: relative; z-index: 2; height: 210px; width: auto; margin-bottom: 30px; filter: drop-shadow(0 16px 32px rgba(21,54,33,0.14)); }
+      .intro-pill { position: relative; z-index: 2; display: inline-block; padding: 12px 28px; border-radius: 999px; background: #1d4a2d; color: #f5f8f4; font-family: "Inter", sans-serif; font-size: 23px; font-weight: 700; letter-spacing: 0.22em; margin-bottom: 22px; }
+      .brand-display { position: relative; z-index: 2; font-family: "Outfit", sans-serif; font-size: 76px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.02; color: #153621; margin-bottom: 22px; }
+      .tagline-display { position: relative; z-index: 2; font-family: "Outfit", sans-serif; font-size: 35px; font-weight: 600; line-height: 1.28; color: #245b38; margin-bottom: 36px; }
+      .proof-strip { position: relative; z-index: 2; padding: 18px 28px; border-radius: 16px; background: rgba(255,255,255,0.90); border: 1.5px solid rgba(36,91,56,0.22); font-family: "Inter", sans-serif; font-size: 25px; font-weight: 600; line-height: 1.45; color: #1d2922; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene3-reveal" data-start="15.5" data-duration="9.5" data-width="1080" data-height="1920">
+      <div class="botanical-canvas" id="v-s3-iris">
+        <svg class="contour-rings" viewBox="0 0 1080 1920" fill="none">
+          <circle cx="540" cy="860" r="280" stroke="#245B38" stroke-opacity="0.16" stroke-width="1.5" />
+          <circle cx="540" cy="860" r="440" stroke="#245B38" stroke-opacity="0.11" stroke-width="1.5" />
+          <circle cx="540" cy="860" r="640" stroke="#3A723D" stroke-opacity="0.08" stroke-width="1.5" />
+        </svg>
+        <img class="emblem-img" id="v-s3-emblem" src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut official emblem" />
+        <div class="intro-pill" id="v-s3-pill">INTRODUCING</div>
+        <h1 class="brand-display" id="v-s3-brand">THE KHEDUT</h1>
+        <p class="tagline-display" id="v-s3-tagline">The Future of Agriculture Starts Here.</p>
+        <div class="proof-strip" id="v-s3-proof">12 Native Indian Languages<br />100% Mobile Field-Ready</div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#v-s3-iris", { clipPath: "circle(24% at 50% 42%)" }, { clipPath: "circle(135% at 50% 42%)", duration: 0.65, ease: "expo.out" }, 0);
+      tl.fromTo("#v-s3-emblem", { scale: 0.88, opacity: 1, y: 12 }, { scale: 1, opacity: 1, y: 0, duration: 0.75, ease: "expo.out" }, 0);
+      tl.fromTo("#v-s3-pill", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0.4);
+      tl.fromTo("#v-s3-brand", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power4.out" }, 0.6);
+      tl.fromTo("#v-s3-tagline", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, 1.9);
+      tl.fromTo("#v-s3-proof", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 2.65);
+      tl.to("#v-s3-emblem, #v-s3-pill, #v-s3-brand, #v-s3-tagline, #v-s3-proof", { opacity: 0.92, y: -6, duration: 0.25, ease: "power2.in" }, 9.2);
+      window.__timelines["scene3-reveal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

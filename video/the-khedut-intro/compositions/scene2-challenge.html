@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0c2014; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0c2014; }
+      .bg-wrap { position: absolute; inset: -32px; will-change: transform; }
+      .bg-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+      .scrim {
+        position: absolute; inset: 0;
+        background: linear-gradient(0deg, rgba(12,32,20,0.94) 0%, rgba(12,32,20,0.72) 34%, rgba(12,32,20,0.16) 68%, rgba(12,32,20,0.08) 100%);
+      }
+      .challenge-dock { position: absolute; left: 112px; right: 112px; bottom: 76px; z-index: 3; }
+      .kicker { font-family: "Inter", sans-serif; font-size: 24px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #fcd34d; margin-bottom: 14px; }
+      .headline { font-family: "Outfit", sans-serif; font-size: 56px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; margin-bottom: 34px; }
+      .horizon-track-bg { position: relative; width: 100%; height: 3px; background: rgba(230,239,228,0.22); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+      .horizon-track-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #fcd34d, #a5c96a); transform-origin: left center; }
+      .beats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+      .beat-item { display: flex; flex-direction: column; gap: 8px; border-left: 3px solid rgba(252,211,77,0.75); padding-left: 22px; }
+      .beat-num { font-family: "Inter", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.08em; color: #a5c96a; }
+      .beat-title { font-family: "Outfit", sans-serif; font-size: 32px; font-weight: 700; color: #ffffff; }
+      .beat-desc { font-family: "Inter", sans-serif; font-size: 24px; font-weight: 400; color: #d6e3d3; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene2-challenge" data-start="7" data-duration="8.5" data-width="1920" data-height="1080">
+      <div class="bg-wrap" id="s2-camera" data-layout-allow-overflow>
+        <img id="s2-photo" class="bg-photo" src="assets/images/scene2_farmer_challenge.jpg" alt="Indian cotton farmer inspecting stressed crop leaf" />
+      </div>
+      <div class="scrim"></div>
+      <div class="challenge-dock" id="s2-dock">
+        <div class="kicker" id="s2-kicker">THE CHALLENGE IN THE FIELD</div>
+        <h2 class="headline" id="s2-headline">Every Harvest Still Rests On A Gamble.</h2>
+        <div class="horizon-track-bg"><div class="horizon-track-fill" id="s2-progress"></div></div>
+        <div class="beats-row">
+          <div class="beat-item" id="beat-weather">
+            <span class="beat-num">01</span><span class="beat-title">Unpredictable Weather</span><span class="beat-desc">Delayed monsoons &amp; sudden heat stress</span>
+          </div>
+          <div class="beat-item" id="beat-disease">
+            <span class="beat-num">02</span><span class="beat-title">Silent Crop Stress</span><span class="beat-desc">Late detection reduces seasonal yield</span>
+          </div>
+          <div class="beat-item" id="beat-mandi">
+            <span class="beat-num">03</span><span class="beat-title">Shifting Mandi Prices</span><span class="beat-desc">Unclear local APMC price visibility</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#s2-camera", { scale: 1.07, x: 28, y: 0 }, { scale: 1.12, x: -24, y: -12, duration: 8.5, ease: "power1.inOut" }, 0);
+      tl.fromTo("#s2-kicker, #s2-headline", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: "expo.out" }, 0.08);
+      tl.fromTo("#s2-progress", { scaleX: 0 }, { scaleX: 1, duration: 5.8, ease: "power2.inOut" }, 0.9);
+      tl.fromTo("#beat-weather", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 1.15);
+      tl.fromTo("#beat-disease", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 3.05);
+      tl.fromTo("#beat-mandi", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 4.95);
+      tl.to("#s2-dock", { opacity: 0.4, y: 8, duration: 0.25, ease: "power2.in" }, 8.2);
+      window.__timelines["scene2-challenge"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@600&family=Noto+Sans+Devanagari:wght@600&family=Noto+Sans+Gujarati:wght@600&family=Noto+Sans+Gurmukhi:wght@600&family=Noto+Sans+Kannada:wght@600&family=Noto+Sans+Malayalam:wght@600&family=Noto+Sans+Oriya:wght@600&family=Noto+Sans+Tamil:wght@600&family=Noto+Sans+Telugu:wght@600&family=Outfit:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: #f5f8f4; font-family: "Inter", sans-serif; color: #1d2922;
+      }
+      #root {
+        position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        background: linear-gradient(160deg, #f7f9f5 0%, #e8f1e6 100%);
+      }
+      .top-bar {
+        position: absolute; top: 294px; left: 124px; right: 280px; height: 66px;
+        padding: 0 20px; border-radius: 18px;
+        background: rgba(255, 255, 255, 0.94); border: 1.5px solid rgba(36, 91, 56, 0.16);
+        display: flex; align-items: center; justify-content: space-between; z-index: 20;
+        box-shadow: 0 12px 28px rgba(21, 54, 33, 0.06);
+      }
+      .brand-chip { display: flex; align-items: center; gap: 10px; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 23px; color: #153621; }
+      .brand-chip img { height: 32px; width: auto; }
+      .step-tag { padding: 7px 15px; border-radius: 999px; background: #1d4a2d; color: #ffffff; font-size: 18px; font-weight: 700; }
+
+      .beat-panel {
+        position: absolute; top: 382px; left: 124px; right: 280px; bottom: 480px;
+        z-index: 5; opacity: 0; pointer-events: none; display: flex; flex-direction: column; gap: 20px;
+      }
+      .phone-stage { height: 100%; display: flex; flex-direction: column; gap: 18px; }
+      .phone-bezel { height: 740px; flex: none; background: #152b20; border-radius: 32px; padding: 12px; box-shadow: 0 26px 56px rgba(12,32,20,0.16); overflow: hidden; border: 3px solid #245b38; }
+      .phone-screen { width: 100%; height: 100%; object-fit: cover; object-position: top center; border-radius: 22px; display: block; }
+      .hero-caption-card { padding: 22px 26px; border-radius: 20px; background: #153621; color: #ffffff; }
+      .cap-kicker { font-size: 18px; font-weight: 700; letter-spacing: 0.12em; color: #fcd34d; text-transform: uppercase; margin-bottom: 6px; }
+      .cap-title { font-family: "Outfit", sans-serif; font-size: 34px; font-weight: 800; line-height: 1.12; }
+
+      .ui-card { border-radius: 22px; padding: 26px 28px; background: #ffffff; border: 2px solid rgba(36, 91, 56, 0.16); box-shadow: 0 22px 48px rgba(12, 32, 20, 0.08); }
+      .ui-card.slate { background: linear-gradient(155deg, #0f172a 0%, #152b3b 100%); color: #ffffff; border-color: rgba(165, 201, 106, 0.25); }
+      .mod-kicker { font-size: 18px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #245b38; margin-bottom: 6px; }
+      .slate .mod-kicker { color: #a5c96a; }
+      .mod-title { font-family: "Outfit", sans-serif; font-size: 35px; font-weight: 800; line-height: 1.12; margin-bottom: 14px; }
+
+      .scanner-box { position: relative; height: 240px; border-radius: 18px; overflow: hidden; border: 2px solid #245b38; margin-bottom: 16px; }
+      .scanner-box img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 55%; transform: scale(1.2); }
+      .scan-beam {
+        position: absolute; top: 18px; left: 0; right: 0; height: 5px;
+        background: linear-gradient(90deg, transparent, #4ade80, #ffffff, #4ade80, transparent);
+        box-shadow: 0 0 18px 5px rgba(74, 222, 128, 0.55);
+      }
+      .stat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .stat-mini { padding: 16px 18px; border-radius: 14px; background: #f5f8f4; border: 1.5px solid rgba(36, 91, 56, 0.16); }
+      .stat-v { font-family: "Outfit", sans-serif; font-size: 34px; font-weight: 800; color: #1d4a2d; }
+      .stat-l { font-size: 21px; font-weight: 500; color: #364d3f; }
+      .w-pills { display: flex; flex-direction: column; gap: 12px; }
+      .w-item { padding: 16px 20px; border-radius: 14px; background: rgba(255,255,255,0.09); font-size: 25px; font-weight: 600; color: #f5f8f4; border-left: 4px solid #a5c96a; }
+
+      .chip-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+      .m-chip { padding: 8px 16px; border-radius: 999px; font-size: 20px; font-weight: 600; background: #eef4ec; color: #245b38; }
+      .m-chip.active { background: #245b38; color: #ffffff; }
+      .bar-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+      .bar-lbl { display: flex; justify-content: space-between; font-size: 22px; font-weight: 600; }
+      .bar-track { width: 100%; height: 15px; border-radius: 999px; background: #e6efe4; overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 999px; transform-origin: left center; }
+
+      .cop-box { border-radius: 22px; padding: 22px 24px; background: linear-gradient(155deg, #153621 0%, #0c2014 100%); color: #ffffff; display: flex; flex-direction: column; gap: 10px; }
+      .cop-row { padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.09); border-left: 4px solid #a5c96a; }
+      .cop-t { font-family: "Outfit", sans-serif; font-size: 25px; font-weight: 700; color: #fcd34d; }
+      .cop-s { font-size: 20px; color: #e6efe4; }
+
+      .lang-grid-v { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+      .l-pill { padding: 10px 6px; border-radius: 12px; background: #f5f8f4; border: 1.5px solid rgba(36, 91, 56, 0.16); text-align: center; }
+      .l-pill.hi { background: #1d4a2d; color: #ffffff; border-color: #1d4a2d; }
+      .l-nat {
+        font-family: "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", "Noto Sans Gurmukhi", "Outfit", sans-serif;
+        font-size: 26px; font-weight: 700; display: block;
+      }
+      .l-en { font-size: 17px; font-weight: 600; opacity: 0.78; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene4-platform" data-start="25" data-duration="24" data-width="1080" data-height="1920">
+      <div class="top-bar">
+        <div class="brand-chip"><img src="assets/brand/the-khedut-symbol-clean.png" alt="The Khedut" /><span>THE KHEDUT</span></div>
+        <div class="step-tag" id="v-step-label">LIVE PLATFORM</div>
+      </div>
+
+      <div class="beat-panel" id="v-p4a">
+        <div class="phone-stage">
+          <div class="phone-bezel"><img class="phone-screen" id="v-mob-shot" src="assets/ui/web_hero_mobile.png" alt="The Khedut mobile website" /></div>
+          <div class="hero-caption-card"><div class="cap-kicker">THE-KHEDUT-JET.VERCEL.APP</div><div class="cap-title">Smart Agriculture. Better Decisions.</div></div>
+        </div>
+      </div>
+
+      <div class="beat-panel" id="v-p4b">
+        <div class="ui-card">
+          <div class="mod-kicker">VERIFIED DIAGNOSTICS</div>
+          <h2 class="mod-title">AI Crop Pathology Scanner</h2>
+          <div class="scanner-box">
+            <img src="assets/images/scene2_farmer_challenge_9x16.jpg" alt="Crop leaf diagnosis" />
+            <div class="scan-beam" id="v-scan-beam"></div>
+          </div>
+          <div class="stat-pair">
+            <div class="stat-mini"><div class="stat-v">100,000+</div><div class="stat-l">Crop Scans</div></div>
+            <div class="stat-mini"><div class="stat-v">95%+</div><div class="stat-l">Lab Accuracy</div></div>
+          </div>
+        </div>
+        <div class="ui-card slate">
+          <div class="mod-kicker">SMART METEOROLOGY</div>
+          <h2 class="mod-title" style="color: #ffffff">Localized Smart Weather</h2>
+          <div class="w-pills">
+            <div class="w-item" id="vw-1">Hourly &amp; 7-Day Field Forecast</div>
+            <div class="w-item" id="vw-2">Spray Window Wind &amp; Rain Guidance</div>
+            <div class="w-item" id="vw-3">Monsoon &amp; Heat-Stress Alerts</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="beat-panel" id="v-p4c">
+        <div class="ui-card">
+          <div class="mod-kicker">AGMARKNET &amp; eNAM FEED</div>
+          <h2 class="mod-title">Live APMC Mandi Prices</h2>
+          <div class="chip-row"><span class="m-chip active">Within 50 km</span><span class="m-chip">7-Day Trend</span><span class="m-chip">Modal Rate</span></div>
+          <svg viewBox="0 0 760 185" width="100%" height="185">
+            <line x1="16" y1="45" x2="744" y2="45" stroke="#DCE7D9" stroke-width="1.5" />
+            <line x1="16" y1="100" x2="744" y2="100" stroke="#DCE7D9" stroke-width="1.5" />
+            <line x1="16" y1="155" x2="744" y2="155" stroke="#DCE7D9" stroke-width="1.5" />
+            <path id="v-mandi-curve" d="M 20 142 L 140 132 L 260 138 L 380 100 L 500 108 L 620 74 L 740 48" fill="none" stroke="#245B38" stroke-width="6" stroke-linecap="round" />
+            <circle cx="740" cy="48" r="8" fill="#1D4A2D" stroke="#FCD34D" stroke-width="4" />
+          </svg>
+        </div>
+        <div class="ui-card" id="v-soil-card">
+          <div class="mod-kicker">WATER &amp; NUTRIENTS</div>
+          <h2 class="mod-title">Irrigation &amp; Soil NPK</h2>
+          <div class="bar-row"><div class="bar-lbl"><span>Smart Irrigation Schedule</span><span style="color:#245B38">Synced</span></div><div class="bar-track"><div class="bar-fill" id="vb-irr" style="width:82%; background:#245B38"></div></div></div>
+          <div class="bar-row"><div class="bar-lbl"><span>Nitrogen (N)</span><span>Growth</span></div><div class="bar-track"><div class="bar-fill" id="vb-n" style="width:78%; background:#1d4a2d"></div></div></div>
+          <div class="bar-row"><div class="bar-lbl"><span>Phosphorus (P)</span><span>Roots</span></div><div class="bar-track"><div class="bar-fill" id="vb-p" style="width:65%; background:#4f8a4b"></div></div></div>
+          <div class="bar-row"><div class="bar-lbl"><span>Potassium (K)</span><span>Yield</span></div><div class="bar-track"><div class="bar-fill" id="vb-k" style="width:72%; background:#d97706"></div></div></div>
+        </div>
+      </div>
+
+      <div class="beat-panel" id="v-p4d">
+        <div class="cop-box">
+          <div class="mod-kicker" style="color: #a5c96a">24/7 FARM INTELLIGENCE</div>
+          <h2 class="mod-title" style="color: #ffffff; margin-bottom: 6px">AI Farm Copilot</h2>
+          <div class="cop-row" id="vc-1"><div class="cop-t">Today's Prioritized Tasks</div><div class="cop-s">Daily guidance tuned to crop growth stage</div></div>
+          <div class="cop-row" id="vc-2"><div class="cop-t">7-Day Farm Management Plan</div><div class="cop-s">Weather, water &amp; nutrition synced</div></div>
+          <div class="cop-row" id="vc-3"><div class="cop-t">Live Proactive Insights</div><div class="cop-s">Instant alerts when conditions shift</div></div>
+        </div>
+        <div class="ui-card" style="padding: 26px">
+          <div class="mod-kicker">SPEAKS YOUR LANGUAGE</div>
+          <h2 class="mod-title" style="font-size: 34px; margin-bottom: 14px">12 Native Indian Languages</h2>
+          <div class="lang-grid-v" id="v-langs">
+            <div class="l-pill hi"><span class="l-nat">English</span><span class="l-en">English</span></div>
+            <div class="l-pill hi"><span class="l-nat">हिन्दी</span><span class="l-en">Hindi</span></div>
+            <div class="l-pill hi"><span class="l-nat">ગુજરાતી</span><span class="l-en">Gujarati</span></div>
+            <div class="l-pill"><span class="l-nat">मराठी</span><span class="l-en">Marathi</span></div>
+            <div class="l-pill"><span class="l-nat">ਪੰਜਾਬੀ</span><span class="l-en">Punjabi</span></div>
+            <div class="l-pill"><span class="l-nat">বাংলা</span><span class="l-en">Bengali</span></div>
+            <div class="l-pill"><span class="l-nat">தமிழ்</span><span class="l-en">Tamil</span></div>
+            <div class="l-pill"><span class="l-nat">తెలుగు</span><span class="l-en">Telugu</span></div>
+            <div class="l-pill"><span class="l-nat">ಕನ್ನಡ</span><span class="l-en">Kannada</span></div>
+            <div class="l-pill"><span class="l-nat">മലയാളം</span><span class="l-en">Malayalam</span></div>
+            <div class="l-pill"><span class="l-nat">ଓଡ଼ିଆ</span><span class="l-en">Odia</span></div>
+            <div class="l-pill"><span class="l-nat">অসমীয়া</span><span class="l-en">Assamese</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const labels = ["LIVE PLATFORM", "SCANNER & WEATHER", "MANDI & SOIL NPK", "COPILOT · 12 LANGUAGES"];
+      function setLbl(idx) {
+        const el = document.getElementById("v-step-label");
+        if (el) el.textContent = labels[idx];
+      }
+
+      tl.add(() => setLbl(0), 0);
+      tl.fromTo("#v-p4a", { opacity: 1, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 0);
+      tl.fromTo("#v-mob-shot", { scale: 1.0 }, { scale: 1.06, duration: 3.5, ease: "power1.inOut" }, 0.2);
+      tl.to("#v-p4a", { opacity: 0, y: -18, duration: 0.3, ease: "power3.in" }, 3.55);
+
+      tl.add(() => setLbl(1), 3.85);
+      tl.fromTo("#v-p4b", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" }, 3.85);
+      tl.fromTo("#v-scan-beam", { y: 0 }, { y: 196, duration: 2.1, repeat: 1, yoyo: true, ease: "power1.inOut" }, 4.2);
+      tl.fromTo("#vw-1, #vw-2, #vw-3", { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.38, stagger: 0.14, ease: "expo.out" }, 4.15);
+      tl.to("#v-p4b", { opacity: 0, y: -18, duration: 0.3, ease: "power3.in" }, 8.3);
+
+      tl.add(() => setLbl(2), 8.6);
+      tl.fromTo("#v-p4c", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" }, 8.6);
+      tl.fromTo("#v-mandi-curve", { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 2.0, ease: "power2.out" }, 8.95);
+      tl.fromTo("#vb-irr, #vb-n, #vb-p, #vb-k", { scaleX: 0 }, { scaleX: 1, duration: 0.9, stagger: 0.12, ease: "expo.out" }, 12.4);
+      tl.to("#v-p4c", { opacity: 0, y: -18, duration: 0.3, ease: "power3.in" }, 16.15);
+
+      tl.add(() => setLbl(3), 16.45);
+      tl.fromTo("#v-p4d", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" }, 16.45);
+      tl.fromTo("#vc-1, #vc-2, #vc-3", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.14, ease: "expo.out" }, 16.75);
+      tl.fromTo("#v-langs .l-pill", { opacity: 0, scale: 0.9, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: 0.34, stagger: 0.06, ease: "back.out(1.4)" }, 17.1);
+      tl.to("#v-langs .l-pill:nth-child(4), #v-langs .l-pill:nth-child(5), #v-langs .l-pill:nth-child(6)", { backgroundColor: "#1d4a2d", color: "#ffffff", borderColor: "#1d4a2d", duration: 0.35, stagger: 0.12 }, 19.2);
+      tl.to("#v-langs .l-pill:nth-child(7), #v-langs .l-pill:nth-child(8), #v-langs .l-pill:nth-child(9)", { backgroundColor: "#1d4a2d", color: "#ffffff", borderColor: "#1d4a2d", duration: 0.35, stagger: 0.12 }, 20.6);
+      tl.to("#v-langs .l-pill:nth-child(10), #v-langs .l-pill:nth-child(11), #v-langs .l-pill:nth-child(12)", { backgroundColor: "#1d4a2d", color: "#ffffff", borderColor: "#1d4a2d", duration: 0.35, stagger: 0.12 }, 22.0);
+
+      window.__timelines["scene4-platform"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

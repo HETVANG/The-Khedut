@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0c2014; }
+      .bg-wrap { position: absolute; inset: -28px; will-change: transform; }
+      .bg-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+      .scrim {
+        position: absolute; inset: 0;
+        background: linear-gradient(0deg, rgba(12,32,20,0.96) 0%, rgba(12,32,20,0.86) 46%, rgba(12,32,20,0.22) 72%, rgba(12,32,20,0.08) 100%);
+      }
+      .dock { position: absolute; left: 124px; right: 304px; top: 810px; z-index: 3; }
+      .kicker { font-family: "Inter", sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #fcd34d; margin-bottom: 10px; }
+      .headline { font-family: "Outfit", sans-serif; font-size: 48px; font-weight: 700; line-height: 1.08; color: #ffffff; margin-bottom: 24px; }
+      .track-bg { width: 100%; height: 4px; background: rgba(230,239,228,0.25); border-radius: 2px; margin-bottom: 26px; overflow: hidden; }
+      .track-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #fcd34d, #a5c96a); transform-origin: left center; }
+      .beats-col { display: flex; flex-direction: column; gap: 20px; }
+      .beat-item { border-left: 4px solid #fcd34d; padding: 8px 0 8px 20px; background: rgba(12,32,20,0.42); border-radius: 0 12px 12px 0; }
+      .beat-title { font-family: "Outfit", sans-serif; font-size: 32px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+      .beat-desc { font-family: "Inter", sans-serif; font-size: 24px; color: #d6e3d3; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="scene2-challenge" data-start="7" data-duration="8.5" data-width="1080" data-height="1920">
+      <div class="bg-wrap" id="v-s2-cam" data-layout-allow-overflow>
+        <img class="bg-photo" src="assets/images/scene2_farmer_challenge_9x16.jpg" alt="Indian cotton farmer checking stressed leaf" />
+      </div>
+      <div class="scrim"></div>
+      <div class="dock" id="v-s2-dock">
+        <div class="kicker" id="v-s2-kicker">THE CHALLENGE IN THE FIELD</div>
+        <h2 class="headline" id="v-s2-head">Every Harvest Still Rests On A Gamble.</h2>
+        <div class="track-bg"><div class="track-fill" id="v-s2-prog"></div></div>
+        <div class="beats-col">
+          <div class="beat-item" id="v-b1"><div class="beat-title">01 · Unpredictable Weather</div><div class="beat-desc">Delayed monsoons &amp; heat stress</div></div>
+          <div class="beat-item" id="v-b2"><div class="beat-title">02 · Silent Crop Stress</div><div class="beat-desc">Late symptom spotting hurts yield</div></div>
+          <div class="beat-item" id="v-b3"><div class="beat-title">03 · Shifting Mandi Prices</div><div class="beat-desc">Unclear local APMC rates</div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#v-s2-cam", { scale: 1.06, y: 0 }, { scale: 1.12, y: -20, duration: 8.5, ease: "power1.inOut" }, 0);
+      tl.fromTo("#v-s2-kicker, #v-s2-head", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: "expo.out" }, 0.08);
+      tl.fromTo("#v-s2-prog", { scaleX: 0 }, { scaleX: 1, duration: 5.8, ease: "power2.inOut" }, 0.9);
+      tl.fromTo("#v-b1", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 1.15);
+      tl.fromTo("#v-b2", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 3.05);
+      tl.fromTo("#v-b3", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 4.95);
+      tl.to("#v-s2-dock", { opacity: 0.4, y: 8, duration: 0.25, ease: "power2.in" }, 8.2);
+      window.__timelines["scene2-challenge"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { api } from '../services/api';
+import { api, getBackendOrigin } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -133,10 +133,10 @@ export const FarmCopilot: React.FC = () => {
     scrollToBottom();
   }, [messages, loading]);
 
-  // Load User Farms & Initial Context
+  // Load User Farms & Initial Context (keyed on user.id to avoid duplicate bursts on profile refresh)
   useEffect(() => {
     fetchFarmsAndContext();
-  }, [user]);
+  }, [user?.id]);
 
   const fetchFarmsAndContext = async () => {
     try {
@@ -221,13 +221,32 @@ export const FarmCopilot: React.FC = () => {
     setInput('');
     setLoading(true);
 
+    const payload = {
+      question: textToSend,
+      farmId: selectedFarmId || undefined,
+      conversationId: conversationId || undefined,
+      language: i18n.language
+    };
+
+    const isTransientNetworkError = (error: any): boolean => {
+      if (!error) return false;
+      const status = error.response?.status;
+      if (!error.response) return true;
+      return status === 502 || status === 503 || status === 504;
+    };
+
     try {
-      const res = await api.post('/copilot/chat', {
-        question: textToSend,
-        farmId: selectedFarmId || undefined,
-        conversationId: conversationId || undefined,
-        language: i18n.language
-      });
+      let res;
+      try {
+        res = await api.post('/copilot/chat', payload, { timeout: 60000 });
+      } catch (firstErr: any) {
+        if (!isTransientNetworkError(firstErr) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          throw firstErr;
+        }
+        // Render / upstream cold-start wakeup ping and single automatic retry
+        await api.get(`${getBackendOrigin()}/health/live`, { timeout: 30000 }).catch(() => null);
+        res = await api.post('/copilot/chat', payload, { timeout: 60000 });
+      }
 
       if (res.data && res.data.success) {
         if (res.data.conversationId) {
@@ -243,10 +262,33 @@ export const FarmCopilot: React.FC = () => {
         };
 
         setMessages(prev => [...prev, modelMsg]);
+      } else {
+        setMessages(prev => [...prev, {
+          id: `err-${Date.now()}`,
+          role: 'model',
+          text: res.data?.userMessage || res.data?.message || 'AI Farm Copilot could not complete this request. Please try again.',
+          timestamp: new Date()
+        }]);
       }
     } catch (err: any) {
       console.error('[Farm Copilot Chat Error]', err);
-      const errText = err.response?.data?.message || 'Failed to reach AI Farm Copilot backend. Please check network.';
+      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+      const status = err?.response?.status;
+      const apiMsg = err?.response?.data?.userMessage || err?.response?.data?.message;
+
+      let errText: string;
+      if (apiMsg) {
+        errText = apiMsg;
+      } else if (isOffline) {
+        errText = 'You appear to be offline. Please check your internet connection and try again.';
+      } else if (err?.code === 'ECONNABORTED') {
+        errText = 'AI Farm Copilot took too long to respond while waking up the server. Please try again.';
+      } else if (status && status >= 500) {
+        errText = 'AI Farm Copilot service is temporarily busy. Please try again in a moment.';
+      } else {
+        errText = 'Unable to reach AI Farm Copilot server right now (it may be starting up). Please retry in a few seconds.';
+      }
+
       setMessages(prev => [...prev, {
         id: `err-${Date.now()}`,
         role: 'model',

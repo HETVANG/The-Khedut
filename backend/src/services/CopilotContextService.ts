@@ -163,7 +163,7 @@ export class CopilotContextService {
 
     // 2. Fetch Selected Farm (or user's primary farm, or location fallback)
     let selectedFarm: any = null;
-    if (targetFarmId) {
+    if (targetFarmId && targetFarmId !== 'undefined' && mongoose.Types.ObjectId.isValid(targetFarmId)) {
       selectedFarm = await Farm.findOne({ _id: targetFarmId, user: userId }).lean();
     }
     
@@ -252,8 +252,15 @@ export class CopilotContextService {
 
     const weatherPromise = (async () => {
       if (lat !== null && lng !== null) {
+        let timerId: NodeJS.Timeout | null = null;
         try {
-          const liveWeather = await WeatherService.getWeatherData(lat, lng);
+          const timeoutPromise = new Promise<null>((_, reject) => {
+            timerId = setTimeout(() => reject(new Error('Weather telemetry timeout')), 6500);
+          });
+          const liveWeather = await Promise.race([
+            WeatherService.getWeatherData(lat, lng),
+            timeoutPromise
+          ]);
           if (liveWeather) {
             weatherData = {
               available: true,
@@ -267,6 +274,8 @@ export class CopilotContextService {
           }
         } catch {
           missingFields.push('weatherLive');
+        } finally {
+          if (timerId) clearTimeout(timerId);
         }
       } else {
         missingFields.push('locationCoordinates');
@@ -306,8 +315,9 @@ export class CopilotContextService {
 
     const marketPromise = (async () => {
       try {
+        const escapedCrop = String(primaryCropName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const marketPriceRec = await MarketPrice.findOne({
-          crop: new RegExp(primaryCropName, 'i')
+          crop: new RegExp(escapedCrop, 'i')
         }).sort({ lastUpdated: -1 }).lean();
 
         if (marketPriceRec) {

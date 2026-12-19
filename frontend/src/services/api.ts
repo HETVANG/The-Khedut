@@ -4,12 +4,21 @@ import { Capacitor } from '@capacitor/core';
 export const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
   if (!envUrl) {
-    if (Capacitor.isNativePlatform()) {
-      return 'https://krishimitra-ai-8ni7.onrender.com/api';
+    const isLocalWeb =
+      typeof window !== 'undefined' &&
+      !Capacitor.isNativePlatform() &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    if (isLocalWeb) {
+      return 'http://localhost:5000/api';
     }
-    return 'http://localhost:5000/api';
+    return 'https://krishimitra-ai-8ni7.onrender.com/api';
   }
   return envUrl.endsWith('/api') ? envUrl : `${envUrl.replace(/\/$/, '')}/api`;
+};
+
+export const getBackendOrigin = (): string => {
+  return getApiBaseUrl().replace(/\/api\/?$/, '');
 };
 
 export const getFullApiUrl = (path: string): string => {

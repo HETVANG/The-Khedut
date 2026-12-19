@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { CopilotContextService, NormalizedFarmContext } from './CopilotContextService';
 import { GeminiService } from './GeminiService';
 import { FarmTask } from '../models/FarmTask';
@@ -51,34 +52,52 @@ export class CopilotService {
     // 1. Gather Normalized Farm Context
     const farmContext = await CopilotContextService.getFarmContext(userId, farmId);
 
-    // 2. Fetch or create Conversation record
+    // 2. Fetch or create Conversation record (ignore malformed/non-ObjectId IDs safely)
     let conversation: any = null;
-    if (conversationId) {
+    if (conversationId && conversationId !== 'undefined' && mongoose.Types.ObjectId.isValid(conversationId)) {
       conversation = await CopilotConversation.findOne({ _id: conversationId, user: userId });
     }
     
     if (!conversation) {
       conversation = await CopilotConversation.create({
         user: userId,
-        farm: farmContext.farm.id,
+        farm: farmContext.farm.id || undefined,
         title: question.slice(0, 40) || 'Farm Copilot Session',
         messages: []
       });
     }
 
-    // 3. Prepare recent conversation history (last 4 turns to avoid context overflow)
-    const recentHistory = conversation.messages.slice(-6).map((m: any) => ({
-      role: m.role,
-      parts: m.parts
+    // 3. Prepare recent conversation history (last 6 turns; Gemini requires first history turn to be 'user')
+    const rawHistory = conversation.messages.slice(-6).map((m: any) => ({
+      role: m.role === 'model' ? ('model' as const) : ('user' as const),
+      parts: String(m.parts || '')
     }));
+    while (rawHistory.length > 0 && rawHistory[0].role !== 'user') {
+      rawHistory.shift();
+    }
 
     // 4. Generate Copilot Response via Gemini or fallback engine
     const structuredOutput = await this.generateStructuredCopilotResponse(
       question,
       farmContext,
-      recentHistory,
+      rawHistory,
       language
     );
+
+    const safeAnswer = String(structuredOutput.answer || '').trim() || 'Advisory analysis complete.';
+    const safeStructured: CopilotStructuredOutput = {
+      ...structuredOutput,
+      answer: safeAnswer,
+      actions: Array.isArray(structuredOutput.actions)
+        ? structuredOutput.actions.map((a: any) => ({
+            title: String(a?.title || 'Action item'),
+            priority: (['high', 'medium', 'low'].includes(String(a?.priority || '').toLowerCase())
+              ? String(a.priority).toLowerCase()
+              : 'medium') as 'high' | 'medium' | 'low',
+            reason: String(a?.reason || '')
+          }))
+        : []
+    };
 
     // 5. Append messages to Conversation history
     conversation.messages.push({
@@ -89,8 +108,8 @@ export class CopilotService {
 
     conversation.messages.push({
       role: 'model',
-      parts: structuredOutput.answer,
-      structured: structuredOutput,
+      parts: safeAnswer,
+      structured: safeStructured,
       createdAt: new Date()
     });
 
@@ -99,7 +118,7 @@ export class CopilotService {
 
     return {
       conversationId: conversation._id.toString(),
-      structured: structuredOutput,
+      structured: safeStructured,
       contextSummary: {
         farmName: farmContext.farm.name,
         location: farmContext.farm.location.address,
@@ -182,7 +201,15 @@ Required JSON Schema:
           }
         });
 
-        const result = await chat.sendMessage(promptWithContext);
+        let geminiTimer: NodeJS.Timeout | null = null;
+        const result = await Promise.race([
+          chat.sendMessage(promptWithContext),
+          new Promise<never>((_, reject) => {
+            geminiTimer = setTimeout(() => reject(new Error('Gemini Copilot response timeout (18s)')), 18000);
+          })
+        ]).finally(() => {
+          if (geminiTimer) clearTimeout(geminiTimer);
+        });
         const rawText = result.response.text().trim();
 
         // Clean & parse JSON

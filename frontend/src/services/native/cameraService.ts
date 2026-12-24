@@ -10,15 +10,16 @@ export interface NativePhotoResult {
 }
 
 /**
- * Capture a photo using the device camera or select one from the gallery.
- * In native Android, uses @capacitor/camera with runtime permission handling.
- * In web browsers, seamlessly falls back or works with web camera/file input.
+ * Capture a photo using the device camera or select one via Android's System Photo Picker.
+ * On native Android, @capacitor/camera uses ActivityResultContracts.PickVisualMedia (System Photo Picker)
+ * for CameraSource.Photos — requiring zero READ_MEDIA_* or external storage permissions across Android versions.
+ * In web browsers, seamlessly falls back to standard OS file/camera input.
  */
 export async function captureOrPickPhoto(options?: {
   source?: 'prompt' | 'camera' | 'photos';
   quality?: number;
 }): Promise<NativePhotoResult> {
-  const chosenSource = 
+  const chosenSource =
     options?.source === 'camera' ? CameraSource.Camera :
     options?.source === 'photos' ? CameraSource.Photos :
     CameraSource.Prompt;
@@ -27,31 +28,35 @@ export async function captureOrPickPhoto(options?: {
 
   if (Capacitor.isNativePlatform()) {
     try {
-      // Check and request permissions if needed
-      const currentPerms: PermissionStatus = await Camera.checkPermissions();
-      
-      if (currentPerms.camera === 'prompt' || currentPerms.photos === 'prompt') {
-        const reqResult = await Camera.requestPermissions({
-          permissions: ['camera', 'photos']
-        });
-        if (reqResult.camera === 'denied' && chosenSource === CameraSource.Camera) {
+      // Only check/request runtime camera permission when explicitly capturing via camera.
+      // Android System Photo Picker (CameraSource.Photos) requires no media/storage permissions.
+      // For CameraSource.Prompt, the native plugin requests CAMERA only if the user chooses camera.
+      if (chosenSource === CameraSource.Camera) {
+        const currentPerms: PermissionStatus = await Camera.checkPermissions();
+
+        if (currentPerms.camera === 'prompt' || currentPerms.camera === 'prompt-with-rationale') {
+          const reqResult = await Camera.requestPermissions({
+            permissions: ['camera']
+          });
+          if (reqResult.camera === 'denied') {
+            return {
+              file: null,
+              previewUrl: null,
+              cancelled: false,
+              error: 'Camera permission was denied. Please enable camera access in app settings.'
+            };
+          }
+        } else if (currentPerms.camera === 'denied') {
           return {
             file: null,
             previewUrl: null,
             cancelled: false,
-            error: 'Camera permission was denied. Please enable camera access in app settings.'
+            error: 'Camera permission is permanently denied. Please enable it in Android Settings.'
           };
         }
-      } else if (currentPerms.camera === 'denied' && chosenSource === CameraSource.Camera) {
-        return {
-          file: null,
-          previewUrl: null,
-          cancelled: false,
-          error: 'Camera permission is permanently denied. Please enable it in Android Settings.'
-        };
       }
 
-      // Invoke native camera capture or gallery picker
+      // Invoke native camera capture or Android System Photo Picker (PickVisualMedia)
       const image = await Camera.getPhoto({
         quality,
         allowEditing: false,
@@ -67,9 +72,14 @@ export async function captureOrPickPhoto(options?: {
       // Convert webPath into standard JavaScript File object for existing backend compatibility
       const response = await fetch(image.webPath);
       const blob = await response.blob();
-      const extension = image.format ? `.${image.format}` : '.jpg';
+      const rawFmt = (image.format || 'jpeg').toLowerCase();
+      const extension = `.${rawFmt === 'jpeg' ? 'jpg' : rawFmt}`;
+      const inferredMime =
+        blob.type && blob.type.startsWith('image/')
+          ? blob.type
+          : `image/${rawFmt === 'jpg' ? 'jpeg' : rawFmt}`;
       const filename = `leaf_scan_${Date.now()}${extension}`;
-      const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+      const file = new File([blob], filename, { type: inferredMime });
 
       return {
         file,

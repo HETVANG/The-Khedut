@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -24,25 +25,50 @@ import {
   Check,
   Activity,
   X,
-  Sparkles
+  Sparkles,
+  Edit3,
+  Wheat,
+  CloudSun
 } from 'lucide-react';
 
 interface CropCycle {
   _id: string;
   cropName: string;
   variety?: string;
-  fieldName: string;
+  fieldName?: string;
+  field?: string;
   areaAcres?: number;
+  area?: number;
+  areaUnit?: string;
+  irrigationMethod?: string;
+  seedSource?: string;
   plantingDate: string;
   expectedHarvestDate?: string;
   actualHarvestDate?: string;
-  currentStage: string;
+  currentStage?: string;
+  currentGrowthStage?: string;
   status: 'PLANNED' | 'ACTIVE' | 'HARVESTING' | 'COMPLETED' | 'CANCELLED';
   targetYieldKg?: number;
   actualYieldKg?: number;
+  harvestYield?: {
+    quantity?: number;
+    unit?: string;
+    grade?: string;
+    sellingMarket?: string;
+    notes?: string;
+  };
   notes?: string;
   createdAt: string;
 }
+
+const normalizeCycle = (c: any): CropCycle => ({
+  ...c,
+  fieldName: c?.fieldName || c?.field || 'Main Field',
+  areaAcres: c?.areaAcres ?? c?.area ?? 1,
+  currentStage: c?.currentStage || c?.currentGrowthStage || 'VEGETATIVE',
+  irrigationMethod: c?.irrigationMethod || '',
+  actualYieldKg: c?.actualYieldKg ?? c?.harvestYield?.quantity
+});
 
 interface FarmActivityItem {
   _id: string;
@@ -71,19 +97,29 @@ export const FarmLifecycle: React.FC = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialUrlCycleId = searchParams.get('cycleId');
+  const detailsRef = useRef<HTMLDivElement | null>(null);
+
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
   const [cropCycles, setCropCycles] = useState<CropCycle[]>([]);
-  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
+  const [selectedCycleId, setSelectedCycleId] = useState<string | null>(initialUrlCycleId);
   const [cycleIntelligence, setCycleIntelligence] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cyclesError, setCyclesError] = useState<string | null>(null);
   const [intelLoading, setIntelLoading] = useState(false);
+  const [intelError, setIntelError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [showHarvestModal, setShowHarvestModal] = useState(false);
+  const [confirmComplete, setConfirmComplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [createErrorMsg, setCreateErrorMsg] = useState<string | null>(null);
+  const [editErrorMsg, setEditErrorMsg] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
   // Form states
   const [createForm, setCreateForm] = useState({
@@ -93,8 +129,23 @@ export const FarmLifecycle: React.FC = () => {
     areaAcres: 2.5,
     plantingDate: new Date().toISOString().split('T')[0],
     expectedHarvestDate: '',
+    irrigationMethod: 'Drip Irrigation',
+    seedSource: '',
     targetYieldKg: 2000,
     currentStage: 'VEGETATIVE',
+    notes: ''
+  });
+
+  const [editForm, setEditForm] = useState({
+    cropName: '',
+    variety: '',
+    fieldName: '',
+    areaAcres: 1,
+    plantingDate: '',
+    expectedHarvestDate: '',
+    irrigationMethod: '',
+    seedSource: '',
+    targetYieldKg: '',
     notes: ''
   });
 
@@ -116,23 +167,41 @@ export const FarmLifecycle: React.FC = () => {
     notes: ''
   });
 
+  const selectCycle = (cycleId: string, scrollToDetails: boolean = false) => {
+    setSelectedCycleId(cycleId);
+    setConfirmComplete(false);
+    setSearchParams({ cycleId }, { replace: true });
+    if (scrollToDetails) {
+      setTimeout(() => {
+        detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  };
+
   const fetchCycles = async () => {
     try {
       setLoading(true);
+      setCyclesError(null);
       const res = await api.get('/crop-cycles');
       const cyclesList = res.data?.data || res.data?.cycles;
       if (res.data?.success && Array.isArray(cyclesList)) {
-        setCropCycles(cyclesList);
-        // Select first active cycle by default
-        const activeCycles = cyclesList.filter((c: CropCycle) => c.status !== 'COMPLETED' && c.status !== 'CANCELLED');
-        if (activeCycles.length > 0 && !selectedCycleId) {
-          setSelectedCycleId(activeCycles[0]._id);
-        } else if (cyclesList.length > 0 && !selectedCycleId) {
-          setSelectedCycleId(cyclesList[0]._id);
+        const normalized = cyclesList.map(normalizeCycle);
+        setCropCycles(normalized);
+        const activeCycles = normalized.filter((c: CropCycle) => c.status !== 'COMPLETED' && c.status !== 'CANCELLED');
+        const hasValidSelected = selectedCycleId && normalized.some((c: CropCycle) => c._id === selectedCycleId);
+        if (!hasValidSelected) {
+          if (activeCycles.length > 0) {
+            selectCycle(activeCycles[0]._id);
+          } else if (normalized.length > 0) {
+            selectCycle(normalized[0]._id);
+          }
         }
+      } else {
+        setCyclesError(res.data?.message || 'Unable to load crop cycles.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[FarmLifecycle] Failed to fetch crop cycles:', err);
+      setCyclesError(err?.response?.data?.message || 'Failed to load crop cycles from backend.');
     } finally {
       setLoading(false);
     }
@@ -141,12 +210,18 @@ export const FarmLifecycle: React.FC = () => {
   const fetchIntelligence = async (cycleId: string) => {
     try {
       setIntelLoading(true);
+      setIntelError(null);
       const res = await api.get(`/crop-cycles/${cycleId}/intelligence`);
       if (res.data?.success) {
         setCycleIntelligence(res.data.data || res.data);
+      } else {
+        setCycleIntelligence(null);
+        setIntelError(res.data?.message || 'Could not load intelligence insights for this crop cycle.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[FarmLifecycle] Failed to fetch crop intelligence:', err);
+      setCycleIntelligence(null);
+      setIntelError(err?.response?.data?.message || 'Live intelligence telemetry failed to load; showing persisted crop record.');
     } finally {
       setIntelLoading(false);
     }
@@ -192,6 +267,8 @@ export const FarmLifecycle: React.FC = () => {
           areaAcres: 2.5,
           plantingDate: new Date().toISOString().split('T')[0],
           expectedHarvestDate: '',
+          irrigationMethod: 'Drip Irrigation',
+          seedSource: '',
           targetYieldKg: 2000,
           currentStage: 'VEGETATIVE',
           notes: ''
@@ -199,7 +276,7 @@ export const FarmLifecycle: React.FC = () => {
         await fetchCycles();
         const createdId = res.data.cycle?._id || res.data.data?._id;
         if (createdId) {
-          setSelectedCycleId(createdId);
+          selectCycle(createdId, true);
         }
       } else {
         setCreateErrorMsg(res.data?.message || 'Failed to create crop cycle.');
@@ -268,15 +345,70 @@ export const FarmLifecycle: React.FC = () => {
     }
   };
 
-  const handleCompleteCycle = async () => {
-    if (!selectedCycleId || !window.confirm('Are you sure you want to complete this crop cycle and move it to history?')) return;
+  const handleOpenEditModal = (cycle: CropCycle) => {
+    setEditErrorMsg(null);
+    setEditForm({
+      cropName: cycle.cropName || '',
+      variety: cycle.variety || '',
+      fieldName: cycle.fieldName || cycle.field || 'Main Field',
+      areaAcres: cycle.areaAcres ?? cycle.area ?? 1,
+      plantingDate: cycle.plantingDate ? new Date(cycle.plantingDate).toISOString().split('T')[0] : '',
+      expectedHarvestDate: cycle.expectedHarvestDate ? new Date(cycle.expectedHarvestDate).toISOString().split('T')[0] : '',
+      irrigationMethod: cycle.irrigationMethod || '',
+      seedSource: cycle.seedSource || '',
+      targetYieldKg: cycle.targetYieldKg ? String(cycle.targetYieldKg) : '',
+      notes: cycle.notes || ''
+    });
+    setShowEditModal(true);
+  };
+
+  const handleEditCycle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCycleId) return;
+    setEditErrorMsg(null);
+    setSubmitting(true);
     try {
+      const res = await api.patch(`/crop-cycles/${selectedCycleId}`, {
+        cropName: editForm.cropName,
+        variety: editForm.variety,
+        fieldName: editForm.fieldName,
+        areaAcres: Number(editForm.areaAcres) || 1,
+        plantingDate: editForm.plantingDate,
+        expectedHarvestDate: editForm.expectedHarvestDate || undefined,
+        irrigationMethod: editForm.irrigationMethod,
+        seedSource: editForm.seedSource,
+        targetYieldKg: editForm.targetYieldKg ? Number(editForm.targetYieldKg) : undefined,
+        notes: editForm.notes
+      });
+      if (res.data?.success) {
+        setShowEditModal(false);
+        setActionFeedback('Crop cycle details updated.');
+        await fetchCycles();
+        await fetchIntelligence(selectedCycleId);
+      } else {
+        setEditErrorMsg(res.data?.message || 'Failed to update crop cycle.');
+      }
+    } catch (err: any) {
+      setEditErrorMsg(err?.response?.data?.message || 'Unable to save crop cycle edits.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteCycle = async () => {
+    if (!selectedCycleId) return;
+    try {
+      setSubmitting(true);
       const res = await api.post(`/crop-cycles/${selectedCycleId}/complete`, {});
       if (res.data?.success) {
+        setConfirmComplete(false);
+        setActionFeedback('Crop cycle marked as completed.');
         await fetchCycles();
       }
-    } catch (err) {
-      console.error('[FarmLifecycle] Failed to complete crop cycle:', err);
+    } catch (err: any) {
+      setActionFeedback(err?.response?.data?.message || 'Failed to complete crop cycle.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -284,9 +416,11 @@ export const FarmLifecycle: React.FC = () => {
     if (!selectedCycleId) return;
     try {
       const res = await api.patch(`/crop-cycles/${selectedCycleId}`, {
-        currentStage: newStage
+        currentStage: newStage,
+        currentGrowthStage: newStage
       });
       if (res.data?.success) {
+        setActionFeedback(`Growth stage updated to ${newStage.replace(/_/g, ' ')}.`);
         await fetchCycles();
         await fetchIntelligence(selectedCycleId);
       }
@@ -298,20 +432,28 @@ export const FarmLifecycle: React.FC = () => {
   const activeCyclesList = cropCycles.filter(c => c.status !== 'COMPLETED' && c.status !== 'CANCELLED');
   const completedCyclesList = cropCycles.filter(c => c.status === 'COMPLETED');
 
-  const currentSelectedCycle = cropCycles.find(c => c._id === selectedCycleId);
+  const currentSelectedCycle = cropCycles.find(c => c._id === selectedCycleId) || null;
   const rawIntel = cycleIntelligence?.intelligence || cycleIntelligence?.data || cycleIntelligence;
-  const intelData = rawIntel ? {
-    ...rawIntel,
-    cropCycle: rawIntel.cropCycle || rawIntel.cycle || currentSelectedCycle,
-    growthStage: rawIntel.growthStage || rawIntel.growthStageInfo || {
-      daysSincePlanting: 0,
-      estimatedStage: currentSelectedCycle?.currentStage || 'VEGETATIVE',
-      progressPercentage: 50,
-      daysRemainingToHarvest: 60,
-      expectedHarvestDate: currentSelectedCycle?.expectedHarvestDate
-    },
-    marketPrices: rawIntel.marketPrices || rawIntel.marketIntelligence
-  } : null;
+  const intelData = currentSelectedCycle
+    ? {
+        ...(rawIntel || {}),
+        cropCycle: normalizeCycle(rawIntel?.cropCycle || rawIntel?.cycle || currentSelectedCycle),
+        growthStage: rawIntel?.growthStage || rawIntel?.growthStageInfo || {
+          daysSincePlanting: Math.max(
+            0,
+            Math.floor((Date.now() - new Date(currentSelectedCycle.plantingDate).getTime()) / (1000 * 60 * 60 * 24))
+          ),
+          estimatedStage: currentSelectedCycle.currentStage || 'VEGETATIVE',
+          progressPercentage: 50,
+          daysRemainingToHarvest: currentSelectedCycle.expectedHarvestDate
+            ? Math.max(0, Math.ceil((new Date(currentSelectedCycle.expectedHarvestDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+            : 0,
+          expectedHarvestDate: currentSelectedCycle.expectedHarvestDate
+        },
+        marketPrices: rawIntel?.marketPrices || rawIntel?.marketIntelligence || null,
+        recentActivities: rawIntel?.recentActivities || []
+      }
+    : null;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-4 md:p-6 transition-colors">
@@ -399,7 +541,25 @@ export const FarmLifecycle: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {completedCyclesList.map(cycle => (
-                <div key={cycle._id} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 shadow-sm space-y-3">
+                <div
+                  key={cycle._id}
+                  onClick={() => {
+                    selectCycle(cycle._id, true);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      selectCycle(cycle._id, true);
+                    }
+                  }}
+                  className={`cursor-pointer bg-white dark:bg-slate-800 rounded-2xl border p-5 shadow-sm space-y-3 transition-all ${
+                    cycle._id === selectedCycleId
+                      ? 'border-emerald-500 ring-2 ring-emerald-500/20'
+                      : 'border-slate-200 dark:border-slate-700/60 hover:border-slate-300'
+                  }`}
+                >
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{cycle.fieldName}</span>
@@ -453,13 +613,21 @@ export const FarmLifecycle: React.FC = () => {
         /* ACTIVE CYCLES DASHBOARD */
         <div className="space-y-6">
           {/* Cycle Selector Cards */}
+          {cyclesError && (
+            <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-between">
+              <span>{cyclesError}</span>
+              <button onClick={fetchCycles} className="underline font-bold">Retry</button>
+            </div>
+          )}
           <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin">
             {activeCyclesList.map(cycle => {
               const isSelected = cycle._id === selectedCycleId;
               return (
                 <button
+                  type="button"
                   key={cycle._id}
-                  onClick={() => setSelectedCycleId(cycle._id)}
+                  onClick={() => selectCycle(cycle._id, true)}
+                  aria-pressed={isSelected}
                   className={`flex-shrink-0 min-w-[260px] max-w-[320px] p-4 rounded-2xl border text-left transition-all ${
                     isSelected
                       ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 shadow-md shadow-emerald-500/10'
@@ -471,7 +639,7 @@ export const FarmLifecycle: React.FC = () => {
                       {cycle.fieldName}
                     </span>
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {cycle.areaAcres ? `${cycle.areaAcres} Acres` : ''}
+                      {cycle.areaAcres ? `${cycle.areaAcres} ${cycle.areaUnit || 'Acres'}` : ''}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{cycle.cropName}</h3>
@@ -488,6 +656,19 @@ export const FarmLifecycle: React.FC = () => {
             })}
           </div>
 
+          <div ref={detailsRef} id="cycle-details-panel" className="space-y-6">
+          {actionFeedback && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+              <span>{actionFeedback}</span>
+              <button type="button" onClick={() => setActionFeedback(null)} className="text-emerald-600 font-bold">Dismiss</button>
+            </div>
+          )}
+          {intelError && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center justify-between">
+              <span>{intelError}</span>
+              <button type="button" onClick={() => selectedCycleId && fetchIntelligence(selectedCycleId)} className="underline font-bold">Retry Telemetry</button>
+            </div>
+          )}
           {intelLoading ? (
             <div className="flex items-center justify-center py-16 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
               <RefreshCw className="w-7 h-7 text-emerald-600 animate-spin" />
@@ -502,14 +683,24 @@ export const FarmLifecycle: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2 mb-2 text-emerald-100 text-xs font-semibold uppercase tracking-wider">
                       <MapPin className="w-4 h-4" />
-                      <span>{intelData.cropCycle?.fieldName || 'Main Field'} &bull; {intelData.cropCycle?.areaAcres || 1} Acres</span>
+                      <span>
+                        {intelData.cropCycle?.fieldName || 'Main Field'} &bull; {intelData.cropCycle?.areaAcres || 1} {intelData.cropCycle?.areaUnit || 'Acres'}
+                        {intelData.cropCycle?.irrigationMethod ? ` • Irrigation: ${intelData.cropCycle.irrigationMethod}` : ''}
+                      </span>
                     </div>
                     <h2 className="text-3xl font-extrabold tracking-tight mb-1">
                       {intelData.cropCycle?.cropName} {intelData.cropCycle?.variety ? `(${intelData.cropCycle.variety})` : ''}
                     </h2>
                     <p className="text-emerald-100 text-sm">
-                      Planted on {new Date(intelData.cropCycle?.plantingDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} &bull; Days Active: <span className="font-bold text-white">{intelData.growthStage?.daysSincePlanting || 0} days</span>
+                      Sown on {new Date(intelData.cropCycle?.plantingDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })} &bull; Days Active: <span className="font-bold text-white">{intelData.growthStage?.daysSincePlanting || 0} days</span>
                     </p>
+                    {(intelData.cropCycle?.seedSource || intelData.cropCycle?.notes) && (
+                      <p className="text-emerald-100/90 text-xs mt-1">
+                        {intelData.cropCycle?.seedSource ? `Seed Source: ${intelData.cropCycle.seedSource}` : ''}
+                        {intelData.cropCycle?.seedSource && intelData.cropCycle?.notes ? ' • ' : ''}
+                        {intelData.cropCycle?.notes ? `Notes: ${intelData.cropCycle.notes}` : ''}
+                      </p>
+                    )}
                   </div>
 
                   {/* High level metrics pill */}
@@ -517,19 +708,29 @@ export const FarmLifecycle: React.FC = () => {
                     <div className="bg-white/15 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20 text-center">
                       <span className="block text-xs text-emerald-100">Expected Harvest</span>
                       <span className="text-sm font-bold">
-                        {intelData.growthStage?.expectedHarvestDate ? new Date(intelData.growthStage.expectedHarvestDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'N/A'}
+                        {intelData.growthStage?.expectedHarvestDate ? new Date(intelData.growthStage.expectedHarvestDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
                       </span>
                     </div>
 
                     <div className="bg-white/15 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20 text-center">
                       <span className="block text-xs text-emerald-100">Days to Harvest</span>
                       <span className="text-sm font-bold">
-                        {intelData.growthStage?.daysRemainingToHarvest || 0} days
+                        {intelData.growthStage?.daysRemainingToHarvest ?? 0} days
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(intelData.cropCycle)}
+                        className="px-3.5 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/25 text-white font-semibold text-sm transition-colors flex items-center gap-1.5"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setShowActivityModal(true)}
                         className="px-4 py-2.5 rounded-xl bg-white text-emerald-700 font-semibold text-sm hover:bg-emerald-50 transition-colors shadow-md flex items-center gap-1.5"
                       >
@@ -538,6 +739,7 @@ export const FarmLifecycle: React.FC = () => {
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => setShowHarvestModal(true)}
                         className="px-4 py-2.5 rounded-xl bg-emerald-900/50 hover:bg-emerald-900/80 border border-emerald-400/40 text-white font-semibold text-sm transition-colors flex items-center gap-1.5"
                       >
@@ -774,19 +976,42 @@ export const FarmLifecycle: React.FC = () => {
               </div>
 
               {/* Complete Cycle Action Footer */}
-              <div className="flex justify-end pt-2">
-                <button
-                  onClick={handleCompleteCycle}
-                  className="px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors flex items-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Mark Cycle as Completed</span>
-                </button>
+              <div className="flex items-center justify-end gap-3 pt-2">
+                {!confirmComplete ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmComplete(true)}
+                    className="px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Mark Cycle as Completed</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-2 rounded-xl">
+                    <span className="text-xs font-semibold text-rose-800 dark:text-rose-200">Move to Completed History?</span>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleCompleteCycle}
+                      className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmComplete(false)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           ) : (
             <p className="text-center py-10 text-slate-500">Select a crop cycle to view full intelligence.</p>
           )}
+          </div>
         </div>
       )}
 
@@ -878,6 +1103,29 @@ export const FarmLifecycle: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Irrigation Method</label>
+                  <input
+                    type="text"
+                    value={createForm.irrigationMethod}
+                    onChange={e => setCreateForm({ ...createForm, irrigationMethod: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                    placeholder="e.g. Drip, Sprinkler, Canal"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Seed Source</label>
+                  <input
+                    type="text"
+                    value={createForm.seedSource}
+                    onChange={e => setCreateForm({ ...createForm, seedSource: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                    placeholder="e.g. Certified Co-op"
+                  />
+                </div>
+              </div>
+
               {createErrorMsg && (
                 <div className="p-3 bg-rose-50 border border-rose-200 dark:bg-rose-950/40 dark:border-rose-900/60 rounded-xl text-rose-700 dark:text-rose-300 text-xs font-semibold">
                   {createErrorMsg}
@@ -902,6 +1150,149 @@ export const FarmLifecycle: React.FC = () => {
                 >
                   {submitting && <RefreshCw size={14} className="animate-spin" />}
                   <span>{submitting ? 'Creating...' : 'Create Cycle'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT CROP CYCLE MODAL */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-700">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Edit3 className="w-5 h-5 text-emerald-600" />
+                <span>Edit Crop Cycle</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditCycle} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Crop Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.cropName}
+                    onChange={e => setEditForm({ ...editForm, cropName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Variety</label>
+                  <input
+                    type="text"
+                    value={editForm.variety}
+                    onChange={e => setEditForm({ ...editForm, variety: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Field Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.fieldName}
+                    onChange={e => setEditForm({ ...editForm, fieldName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Area (Acres)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.areaAcres}
+                    onChange={e => setEditForm({ ...editForm, areaAcres: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Sowing Date</label>
+                  <input
+                    type="date"
+                    value={editForm.plantingDate}
+                    onChange={e => setEditForm({ ...editForm, plantingDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Expected Harvest</label>
+                  <input
+                    type="date"
+                    value={editForm.expectedHarvestDate}
+                    onChange={e => setEditForm({ ...editForm, expectedHarvestDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Irrigation Method</label>
+                  <input
+                    type="text"
+                    value={editForm.irrigationMethod}
+                    onChange={e => setEditForm({ ...editForm, irrigationMethod: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Seed Source</label>
+                  <input
+                    type="text"
+                    value={editForm.seedSource}
+                    onChange={e => setEditForm({ ...editForm, seedSource: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                <textarea
+                  rows={2}
+                  value={editForm.notes}
+                  onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm"
+                />
+              </div>
+
+              {editErrorMsg && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
+                  {editErrorMsg}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-sm transition-colors"
+                >
+                  {submitting ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

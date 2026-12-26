@@ -255,7 +255,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                     : 'bg-brand-700 hover:bg-brand-800 shadow-brand-700/20'
                 }`}
               >
-                {confirmDialog.options.confirmText || (t('common.confirm') || 'Confirm')}
+                {confirmDialog.options.confirmText || t('common.confirm', 'Confirm')}
               </button>
             </div>
           </div>

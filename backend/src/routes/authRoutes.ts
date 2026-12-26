@@ -3,7 +3,15 @@ import { AuthController } from '../controllers/AuthController';
 import { AdminController } from '../controllers/AdminController';
 import { authenticate, authorize, optionalAuthenticate } from '../middleware/auth';
 import { validateBody } from '../middleware/validator';
-import { authLimiter } from '../middleware/rateLimiters';
+import {
+  authLimiter,
+  forgotPasswordIpLimiter,
+  forgotPasswordPhoneLimiter,
+  otpVerifyIpLimiter,
+  otpVerifyPhoneLimiter,
+  resetPasswordIpLimiter,
+  resetPasswordPhoneLimiter
+} from '../middleware/rateLimiters';
 
 const router = Router();
 
@@ -51,6 +59,9 @@ const validateRegisterBody = (req: Request, res: Response, next: NextFunction) =
 
 router.post('/register', authLimiter, validateRegisterBody, AuthController.register);
 router.post('/login', authLimiter, validateLoginBody, AuthController.login);
+router.post('/forgot-password/request-otp', forgotPasswordIpLimiter, forgotPasswordPhoneLimiter, AuthController.requestPasswordResetOtp);
+router.post('/forgot-password/verify-otp', otpVerifyIpLimiter, otpVerifyPhoneLimiter, AuthController.verifyPasswordResetOtp);
+router.post('/forgot-password/reset-password', resetPasswordIpLimiter, resetPasswordPhoneLimiter, AuthController.resetPasswordWithOtp);
 
 // Legal & Privacy Compliance routes (User Rights, DPDP Act 2023, Play Store Deletion)
 router.post('/request-data-deletion', authLimiter, optionalAuthenticate, AuthController.requestDataDeletion);

@@ -99,3 +99,62 @@ export const paymentLimiter = rateLimit({
     'Payment request rate limit exceeded. Please wait before retrying your transaction.'
   )
 });
+
+const extractNormalizedPhoneKey = (req: Request): string | null => {
+  const raw = req.body?.phone ?? req.body?.mobile ?? req.body?.phoneNumber;
+  if (!raw) return null;
+  const digits = String(raw).replace(/\D/g, '');
+  const tenDigits = digits.length >= 10 ? digits.slice(-10) : digits;
+  return /^[6-9]\d{9}$/.test(tenDigits) ? `otp_phone_${tenDigits}` : null;
+};
+
+/**
+ * 6. Mobile OTP & Password Reset Rate Limiters (Per-IP AND Per-Mobile-Number)
+ */
+export const createPasswordResetLimiter = (prodMax: number = 10, forceExactMax: boolean = false) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: () => (!forceExactMax && process.env.NODE_ENV === 'test' ? 1000 : prodMax),
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: createJsonLimitHandler(
+      'Mobile OTP / Password Reset',
+      'Too many OTP or password reset requests from your network. Please wait 15 minutes before trying again.'
+    )
+  });
+
+export const createOtpPhoneLimiter = (prodMax: number = 5, forceExactMax: boolean = false) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: () => (!forceExactMax && process.env.NODE_ENV === 'test' ? 1000 : prodMax),
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => extractNormalizedPhoneKey(req) === null,
+    keyGenerator: (req) => extractNormalizedPhoneKey(req) || 'invalid_phone',
+    handler: createJsonLimitHandler(
+      'Mobile OTP Phone Quota',
+      'Too many OTP attempts for this mobile number. Please wait 15 minutes before trying again.'
+    )
+  });
+
+export const forgotPasswordIpLimiter = createPasswordResetLimiter(10);
+export const forgotPasswordPhoneLimiter = createOtpPhoneLimiter(5);
+export const otpVerifyIpLimiter = createPasswordResetLimiter(15);
+export const otpVerifyPhoneLimiter = createOtpPhoneLimiter(8);
+export const resetPasswordIpLimiter = createPasswordResetLimiter(10);
+export const resetPasswordPhoneLimiter = createOtpPhoneLimiter(5);
+
+/**
+ * 6. Support Contact Form Rate Limiter
+ * 5 submissions per 15-minute window per IP (anti-spam protection)
+ */
+export const supportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === 'test' ? 100 : 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: createJsonLimitHandler(
+    'Support Contact',
+    'Too many support messages submitted from this connection. Please wait 15 minutes or email us directly.'
+  )
+});

@@ -177,6 +177,7 @@ export const MarketDashboard: React.FC = () => {
   // Core Market Data
   const [intelligence, setIntelligence] = useState<any>(null);
   const [prices, setPrices] = useState<any[]>([]);
+  const [marketDataSource, setMarketDataSource] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [comparison, setComparison] = useState<any>(null);
   const [watchlist, setWatchlist] = useState<any[]>([]);
@@ -217,9 +218,9 @@ export const MarketDashboard: React.FC = () => {
     for (const cat of categories) {
       for (const item of cat.items) {
         if (
-          item.displayName.toLowerCase() === clean || 
-          item.apiCommodity.toLowerCase() === clean || 
-          item.id.toLowerCase() === clean
+          item.displayName?.toLowerCase() === clean ||
+          item.apiCommodity?.toLowerCase() === clean ||
+          item.id?.toLowerCase() === clean
         ) {
           return item.translations?.[i18n.language] || item.displayName;
         }
@@ -395,6 +396,7 @@ export const MarketDashboard: React.FC = () => {
       if (res.data?.success) {
         setPrices(res.data.prices || []);
         setPagination(res.data.pagination || null);
+        setMarketDataSource(res.data.dataSource || null);
       } else {
         setError(t('market.price_load_error') || 'Unable to load mandi prices right now.');
       }
@@ -1435,6 +1437,89 @@ export const MarketDashboard: React.FC = () => {
             </button>
           </div>
         )}
+
+        {/* Transparent Data Provenance & Source Verification Banner (always visible in populated or empty state) */}
+        {(() => {
+          const ds = marketDataSource || intelligence?.dataSource;
+          const primary = ds?.primaryRecord || prices[0];
+          const isStale = Boolean(ds?.isStale);
+          const isCached = Boolean(ds?.isCached);
+          return (
+            <div
+              data-testid="mandi-data-source-panel"
+              className="p-4 rounded-2xl bg-slate-50 dark:bg-dark-850 border border-slate-200/80 dark:border-dark-800 space-y-2.5 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-extrabold uppercase tracking-wider text-[10px] text-slate-600 dark:text-dark-300">
+                    Data Source & Provenance:
+                  </span>
+                  <a
+                    href={ds?.providerUrl || 'https://agmarknet.gov.in/'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-emerald-700 dark:text-emerald-400 underline"
+                  >
+                    {ds?.providerName || 'Government of India — Agmarknet / eNAM Portal'}
+                  </a>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    {primary ? 'Official APMC Arrival Rate' : 'No Live Rate Returned'}
+                  </span>
+                  {isCached && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+                      Cached Copy
+                    </span>
+                  )}
+                  {isStale && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                      Stale / Older than 24h
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-600 dark:text-dark-300">
+                <div>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Commodity & Unit</span>
+                  <strong className="text-slate-800 dark:text-dark-100">
+                    {getTranslatedCropName(primary?.commodity || primary?.crop || searchCrop)} • per {primary?.unit || ds?.unit || 'Qtl'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">State / District / Mandi</span>
+                  <strong className="text-slate-800 dark:text-dark-100">
+                    {[
+                      primary?.mandi || primary?.market,
+                      primary?.district || ds?.district || searchDistrict,
+                      primary?.state || ds?.state || searchState
+                    ].filter(Boolean).join(', ') || 'Filter not selected'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Modal & Min–Max Range</span>
+                  <strong className="text-slate-800 dark:text-dark-100">
+                    {primary?.modalPrice ?? intelligence?.currentPrice?.modalPrice
+                      ? `${formatRupee(primary?.modalPrice ?? intelligence?.currentPrice?.modalPrice)} (${formatRupee(primary?.minPrice ?? intelligence?.currentPrice?.minPrice)} – ${formatRupee(primary?.maxPrice ?? intelligence?.currentPrice?.maxPrice)})`
+                      : 'Unavailable for filter'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Reported / Last Synced</span>
+                  <strong className="text-slate-800 dark:text-dark-100">
+                    {ds?.reportedAt || primary?.arrivalDate || 'N/A'}
+                    {ds?.lastUpdatedAt ? ` • Sync: ${new Date(ds.lastUpdatedAt).toLocaleString()}` : ''}
+                  </strong>
+                </div>
+              </div>
+
+              <p className="text-[10.5px] text-slate-500 dark:text-dark-400 border-t border-slate-200/70 dark:border-dark-800 pt-2">
+                Provenance Note: Table & Modal prices show reported APMC market records; Regional Average is computed by The Khedut from returned records; Selling Considerations are AI advisory guidance only.
+              </p>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

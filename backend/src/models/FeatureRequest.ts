@@ -10,6 +10,8 @@ export interface IFeatureRequest extends Document {
   region?: string;
   language?: string;
   status: FeatureRequestStatus;
+  upvotes: number;
+  upvotedBy: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,7 +29,9 @@ const FeatureRequestSchema: Schema = new Schema(
       enum: ['SUBMITTED', 'UNDER_REVIEW', 'PLANNED', 'COMPLETED', 'DECLINED'],
       default: 'SUBMITTED',
       index: true
-    }
+    },
+    upvotes: { type: Number, default: 1 },
+    upvotedBy: [{ type: String }]
   },
   { timestamps: true }
 );

@@ -68,17 +68,33 @@ export class WeatherController {
       if (apiKey) {
         try {
           const url = `http://api.openweathermap.org/geo/1.0/reverse?lat=${numLat}&lon=${numLon}&limit=1&appid=${apiKey}`;
-          const geoRes = await axios.get(url);
+          const geoRes = await axios.get(url, { timeout: 6000 });
           if (geoRes.data && geoRes.data.length > 0) {
             const { name, state, country } = geoRes.data[0];
+            // Try quick Nominatim lookup in parallel-safe fallback to preserve district/village detail
+            let district = '';
+            let village = '';
+            try {
+              const nomRes = await axios.get(
+                `https://nominatim.openstreetmap.org/reverse?lat=${numLat}&lon=${numLon}&format=json&accept-language=en`,
+                { headers: { 'User-Agent': 'The-Khedut-Platform/1.0' }, timeout: 4000 }
+              );
+              const addr = nomRes.data?.address || {};
+              district = addr.county || addr.state_district || '';
+              village = addr.village || addr.suburb || addr.hamlet || '';
+            } catch {
+              // Keep OpenWeather locality if Nominatim is unavailable
+            }
+            const displayParts = [village || name, district, state, country].filter(Boolean);
             return res.json({
               success: true,
-              village: '',
-              city: name,
-              district: '',
+              village,
+              city: name || '',
+              district,
               state: state || '',
               postcode: '',
-              country
+              country: country || 'IN',
+              displayName: Array.from(new Set(displayParts)).join(', ')
             });
           }
         } catch (apiErr) {
@@ -88,17 +104,20 @@ export class WeatherController {
 
       // Fallback to Nominatim
       try {
-        const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=en`;
+        const url = `https://nominatim.openstreetmap.org/reverse?lat=${numLat}&lon=${numLon}&format=json&accept-language=en`;
         const geoRes = await axios.get(url, {
-          headers: { 'User-Agent': 'The-Khedut-Platform/1.0' }
+          headers: { 'User-Agent': 'The-Khedut-Platform/1.0' },
+          timeout: 6000
         });
         if (geoRes.data) {
           const address = geoRes.data.address || {};
-          const city = address.city || address.town || '';
+          const city = address.city || address.town || address.municipality || '';
           const village = address.village || address.suburb || address.hamlet || '';
           const district = address.county || address.state_district || '';
           const state = address.state || '';
           const postcode = address.postcode || '';
+          const country = address.country_code?.toUpperCase() || 'IN';
+          const displayParts = [village || city || district, district, state, country].filter(Boolean);
           return res.json({
             success: true,
             village,
@@ -106,7 +125,8 @@ export class WeatherController {
             district,
             state,
             postcode,
-            country: address.country_code?.toUpperCase() || 'IN'
+            country,
+            displayName: Array.from(new Set(displayParts)).join(', ')
           });
         }
       } catch (nomErr) {
@@ -116,11 +136,13 @@ export class WeatherController {
       return res.json({
         success: true,
         village: '',
-        city: 'Detected Location',
+        city: '',
         district: '',
-        state: 'India',
+        state: '',
         postcode: '',
-        country: 'IN'
+        country: 'IN',
+        displayName: `${numLat.toFixed(3)}, ${numLon.toFixed(3)}`,
+        fallbackAddress: true
       });
     } catch (error) {
       next(error);
@@ -138,13 +160,13 @@ export class WeatherController {
       if (apiKey) {
         try {
           const url = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(query as string)},IN&limit=5&appid=${apiKey}`;
-          const geoRes = await axios.get(url);
+          const geoRes = await axios.get(url, { timeout: 6000 });
           if (geoRes.data && geoRes.data.length > 0) {
             const suggestions = geoRes.data.map((item: any) => ({
               display_name: `${item.name}, ${item.state || ''}, ${item.country}`,
               village: '',
               city: item.name,
-              district: '',
+              district: item.name,
               state: item.state || '',
               postcode: '',
               country: item.country,
@@ -162,7 +184,8 @@ export class WeatherController {
       try {
         const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query as string)}&format=json&limit=5&countrycodes=in&accept-language=en&addressdetails=1`;
         const geoRes = await axios.get(url, {
-          headers: { 'User-Agent': 'The-Khedut-Platform/1.0' }
+          headers: { 'User-Agent': 'The-Khedut-Platform/1.0' },
+          timeout: 6000
         });
         if (geoRes.data && geoRes.data.length > 0) {
           const suggestions = geoRes.data.map((item: any) => {
@@ -192,19 +215,30 @@ export class WeatherController {
 
       // Default static suggestions list for Indian farming regions
       const localSuggestions = [
-        { city: 'Karnal', state: 'Haryana', lat: 29.6857, lon: 76.9905 },
-        { city: 'Rajkot', state: 'Gujarat', lat: 22.3039, lon: 70.8022 },
-        { city: 'Nagpur', state: 'Maharashtra', lat: 21.1458, lon: 79.0882 },
-        { city: 'Ludhiana', state: 'Punjab', lat: 30.9010, lon: 75.8573 },
-        { city: 'Bathinda', state: 'Punjab', lat: 30.2110, lon: 74.9455 },
-        { city: 'Indore', state: 'Madhya Pradesh', lat: 22.7196, lon: 75.8577 },
-        { city: 'Nashik', state: 'Maharashtra', lat: 19.9975, lon: 73.7898 },
-        { city: 'Guntur', state: 'Andhra Pradesh', lat: 16.3067, lon: 80.4365 },
-        { city: 'Coimbatore', state: 'Tamil Nadu', lat: 11.0168, lon: 76.9558 }
+        { city: 'Ahmedabad', district: 'Ahmedabad', state: 'Gujarat', lat: 23.0225, lon: 72.5714 },
+        { city: 'Surat', district: 'Surat', state: 'Gujarat', lat: 21.1702, lon: 72.8311 },
+        { city: 'Vadodara', district: 'Vadodara', state: 'Gujarat', lat: 22.3072, lon: 73.1812 },
+        { city: 'Anand', district: 'Anand', state: 'Gujarat', lat: 22.5645, lon: 72.9289 },
+        { city: 'Junagadh', district: 'Junagadh', state: 'Gujarat', lat: 21.5222, lon: 70.4579 },
+        { city: 'Karnal', district: 'Karnal', state: 'Haryana', lat: 29.6857, lon: 76.9905 },
+        { city: 'Rajkot', district: 'Rajkot', state: 'Gujarat', lat: 22.3039, lon: 70.8022 },
+        { city: 'Nagpur', district: 'Nagpur', state: 'Maharashtra', lat: 21.1458, lon: 79.0882 },
+        { city: 'Pune', district: 'Pune', state: 'Maharashtra', lat: 18.5204, lon: 73.8567 },
+        { city: 'Ludhiana', district: 'Ludhiana', state: 'Punjab', lat: 30.9010, lon: 75.8573 },
+        { city: 'Bathinda', district: 'Bathinda', state: 'Punjab', lat: 30.2110, lon: 74.9455 },
+        { city: 'Indore', district: 'Indore', state: 'Madhya Pradesh', lat: 22.7196, lon: 75.8577 },
+        { city: 'Bhopal', district: 'Bhopal', state: 'Madhya Pradesh', lat: 23.2599, lon: 77.4126 },
+        { city: 'Nashik', district: 'Nashik', state: 'Maharashtra', lat: 19.9975, lon: 73.7898 },
+        { city: 'Jaipur', district: 'Jaipur', state: 'Rajasthan', lat: 26.9124, lon: 75.7873 },
+        { city: 'Lucknow', district: 'Lucknow', state: 'Uttar Pradesh', lat: 26.8467, lon: 80.9462 },
+        { city: 'Patna', district: 'Patna', state: 'Bihar', lat: 25.5941, lon: 85.1376 },
+        { city: 'Guntur', district: 'Guntur', state: 'Andhra Pradesh', lat: 16.3067, lon: 80.4365 },
+        { city: 'Coimbatore', district: 'Coimbatore', state: 'Tamil Nadu', lat: 11.0168, lon: 76.9558 }
       ];
 
       const filtered = localSuggestions.filter(item =>
         item.city.toLowerCase().includes((query as string).toLowerCase()) ||
+        item.district.toLowerCase().includes((query as string).toLowerCase()) ||
         item.state.toLowerCase().includes((query as string).toLowerCase())
       );
 
@@ -214,7 +248,7 @@ export class WeatherController {
           display_name: `${item.city}, ${item.state}, IN`,
           village: '',
           city: item.city,
-          district: '',
+          district: item.district,
           state: item.state,
           postcode: '',
           country: 'IN',

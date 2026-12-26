@@ -13,11 +13,37 @@ const FarmTaskSchema = new Schema(
     completed: { type: Boolean, default: false },
     category: { type: String, enum: ['irrigation', 'fertilizer', 'disease_check', 'weather_prep', 'market', 'general'], default: 'general' },
     // Agentic automation extensions
-    status: { type: String, enum: ['TODO', 'IN_PROGRESS', 'COMPLETED', 'DISMISSED', 'WAITING_APPROVAL'], default: 'TODO', index: true },
+    status: {
+      type: String,
+      enum: [
+        'PENDING',
+        'APPROVED',
+        'QUEUED',
+        'IN_PROGRESS',
+        'COMPLETED',
+        'FAILED',
+        'CANCELLED',
+        'WAITING_APPROVAL',
+        'TODO',
+        'DISMISSED'
+      ],
+      default: 'PENDING',
+      index: true
+    },
+    progress: { type: Number, default: 0, min: 0, max: 100 },
     approvalRequired: { type: Boolean, default: false },
     approvedBy: { type: String, default: null },
     agentType: { type: String, default: null },
     cropCycleId: { type: Schema.Types.ObjectId, ref: 'CropCycle', default: null },
+    activityId: { type: Schema.Types.ObjectId, ref: 'AgentActivity', default: null },
+    actionTool: { type: String, default: null },
+    actionParameters: { type: Schema.Types.Mixed, default: null },
+    executionSummary: { type: String, default: null },
+    failureReason: { type: String, default: null },
+    startedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+    retryCount: { type: Number, default: 0 },
     evidence: { type: Schema.Types.Mixed, default: null },
     explanation: { type: String, default: null }
   },

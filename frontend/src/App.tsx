@@ -15,6 +15,8 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RegionalSettingsModal } from './components/RegionalSettingsModal';
+import { SeoManager } from './components/SeoManager';
+import { Landing } from './pages/Landing';
 import { BRAND } from './config/brand';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -23,6 +25,8 @@ import { initNativeLifecycle, initPushNotifications } from './services/native';
 
 // Lazy Loaded Pages for performance route splitting
 const Login = React.lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
+const ResetPassword = React.lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const AdminLogin = React.lazy(() => import('./pages/AdminLogin').then(m => ({ default: m.AdminLogin })));
 const Register = React.lazy(() => import('./pages/Register').then(m => ({ default: m.Register })));
 const Dashboard = React.lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -64,7 +68,6 @@ const PaymentPending = React.lazy(() => import('./pages/PaymentPending').then(m 
 const Subscription = React.lazy(() => import('./pages/Subscription').then(m => ({ default: m.Subscription })));
 const BillingHistory = React.lazy(() => import('./pages/BillingHistory').then(m => ({ default: m.BillingHistory })));
 const NotFound = React.lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })));
-const Landing = React.lazy(() => import('./pages/Landing').then(m => ({ default: m.Landing })));
 const About = React.lazy(() => import('./pages/About').then(m => ({ default: m.About })));
 const Contact = React.lazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
 const Privacy = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })));
@@ -88,12 +91,12 @@ const ProtectedRoute = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950">
+      <main id="main-content" className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-t-transparent border-brand-500 rounded-full animate-spin"></div>
           <span className="text-xs font-bold text-gray-500 dark:text-dark-400">Loading The Khedut...</span>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -122,7 +125,7 @@ const AdminRoute = () => {
           <div className="w-16 h-16 bg-red-50 dark:bg-red-955/20 text-red-500 rounded-full flex items-center justify-center mx-auto text-xl font-extrabold border border-red-100">
             403
           </div>
-          <h2 className="text-lg font-extrabold text-gray-800 dark:text-dark-100">Access Denied</h2>
+          <h1 className="text-lg font-extrabold text-gray-800 dark:text-dark-100">Access Denied</h1>
           <p className="text-[11px] text-gray-500 leading-relaxed">
             You do not have administrative privileges to access the control center. Please sign in with an administrator account or contact support.
           </p>
@@ -151,60 +154,107 @@ const AdminRoute = () => {
 // Layout Wrapper
 const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sidebar-collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [showRegionalModal, setShowRegionalModal] = useState(false);
   const { user } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
 
+  const toggleSidebarCollapse = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sidebar-collapsed', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Auto-close mobile drawer on route navigation
   React.useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  // Lock background scroll while mobile drawer is open and support Escape key dismissal
+  React.useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
     if (sidebarOpen) {
       document.body.classList.add('sidebar-open');
+      if (window.innerWidth < 1024) {
+        document.body.style.overflow = 'hidden';
+      }
     } else {
       document.body.classList.remove('sidebar-open');
+      document.body.style.overflow = '';
     }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.classList.remove('sidebar-open');
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [sidebarOpen]);
 
   // Dynamically set navbar header title matching pathname with reactive translation
   const getHeaderTitle = () => {
     const path = location.pathname;
-    if (path === '/' || path === '/dashboard') return t('nav.dashboard') || 'Farmer Intelligence Dashboard';
-    if (path === '/weather') return t('nav.weather') || 'Agricultural Weather & Forecast';
-    if (path === '/agents') return t('nav.agents') || 'Farm Intelligence & Agents';
-    if (path === '/crop-cycles') return t('nav.my_farm') || 'Farm Lifecycle Management';
-    if (path === '/predictive-intelligence') return t('predictive.title') || 'Predictive Crop Intelligence Engine';
-    if (path === '/irrigation') return t('nav.irrigation') || 'Smart Irrigation Intelligence';
-    if (path === '/copilot') return t('nav.copilot') || 'AI Farm Copilot Intelligence';
-    if (path === '/chat') return t('nav.chatbot') || 'AI Assistant Consultation';
-    if (path === '/disease') return t('nav.disease') || 'AI Leaf Pathology Diagnosis';
-    if (path === '/soil') return t('nav.soil') || 'Digital Soil analysis & Fertilizer Planner';
-    if (path === '/market') return t('nav.market') || 'Mandi Prices Index intelligence';
-    if (path === '/schemes') return t('nav.schemes') || 'Government Subsidies Index';
-    if (path === '/forum') return t('nav.forum') || 'Community Farmers Forum';
-    if (path === '/experts') return t('nav.expert') || 'Book Advisory Appointments';
-    if (path === '/expenses') return t('nav.expense') || 'Farm Cost ledger logbook';
-    if (path === '/reports') return t('nav.reports') || 'Export Statement PDF Reports';
-    if (path === '/pricing') return t('subscription.pricing') || 'Premium Pricing & Checkout';
-    if (path === '/subscription') return t('subscription.title') || 'My Subscription';
-    if (path === '/billing-history') return t('subscription.billing_history') || 'Billing History';
-    if (path === '/settings') return t('nav.settings') || 'Settings & Growth Center';
-    if (path === '/admin') return t('nav.admin') || 'Control Panel Admin dashboard';
+    if (path === '/' || path === '/dashboard') return t('nav.dashboard', 'Dashboard');
+    if (path === '/weather') return t('nav.weather', 'Weather Forecast');
+    if (path === '/agents') return t('nav.agents', 'Farm AI Agents');
+    if (path === '/crop-cycles') return t('nav.my_farm', 'Farm Lifecycle');
+    if (path === '/predictive-intelligence') return t('predictive.title', 'Predictive Crop Intelligence');
+    if (path === '/irrigation') return t('nav.irrigation', 'Smart Irrigation');
+    if (path === '/copilot') return t('nav.copilot', 'AI Farm Copilot');
+    if (path === '/chat') return t('nav.chatbot', 'AI Farm Assistant');
+    if (path === '/disease') return t('nav.disease', 'Crop Health Diagnosis');
+    if (path === '/soil') return t('nav.soil', 'Soil Health & Fertilizer Planner');
+    if (path === '/market') return t('nav.market', 'Market Prices');
+    if (path === '/schemes') return t('nav.schemes', 'Government Schemes');
+    if (path === '/forum') return t('nav.forum', 'Farmer Community');
+    if (path === '/experts') return t('nav.expert', 'Agriculture Experts');
+    if (path === '/expenses') return t('nav.expense', 'Farm Expenses');
+    if (path === '/reports') return t('nav.reports', 'Farm Reports');
+    if (path === '/pricing') return t('subscription.pricing', 'Plans & Pricing');
+    if (path === '/subscription') return t('subscription.title', 'My Subscription');
+    if (path === '/billing-history') return t('subscription.billing_history', 'Billing History');
+    if (path === '/settings') return t('nav.settings', 'Account Settings');
+    if (path === '/admin') return t('nav.admin', 'Admin Dashboard');
     return BRAND.name;
   };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-dark-950 flex text-left max-w-full overflow-x-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand-700 focus:text-white focus:rounded-xl focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
       {/* Sidebar navigation */}
       <Sidebar 
         isOpen={sidebarOpen} 
-        setIsOpen={setSidebarOpen} 
+        setIsOpen={setSidebarOpen}
+        isCollapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapse}
         onOpenRegionalSettings={() => setShowRegionalModal(true)} 
       />
 
       {/* Main viewport */}
-      <div className="flex-1 flex flex-col lg:pl-64 min-h-screen max-w-full overflow-x-hidden">
+      <div className={`flex-1 flex flex-col ${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} min-h-screen max-w-full overflow-x-hidden transition-all duration-250`}>
         {/* Offline Connectivity Notification Banner */}
         <OfflineBanner />
 
@@ -215,8 +265,16 @@ const DashboardLayout = () => {
           onOpenRegionalSettings={() => setShowRegionalModal(true)} 
         />
 
-        {/* View content pages with bottom padding on mobile for MobileBottomNav */}
-        <main className="flex-grow p-3 sm:p-4 md:p-6 pb-24 lg:pb-6 overflow-y-auto overflow-x-hidden max-w-full">
+        {/* View content pages with generous bottom padding for mobile bottom nav & floating VoiceAssistant */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`flex-grow p-3 sm:p-4 md:p-6 overflow-y-auto overflow-x-hidden max-w-full focus:outline-none ${
+            location.pathname === '/copilot' || location.pathname === '/chat'
+              ? 'pb-20 lg:pb-6'
+              : 'pb-32 lg:pb-24'
+          }`}
+        >
           <Outlet />
         </main>
       </div>
@@ -224,8 +282,10 @@ const DashboardLayout = () => {
       {/* Mobile Bottom Navigation Bar (Persistent 1-tap farmer navigation) */}
       <MobileBottomNav onOpenMenu={() => setSidebarOpen(true)} />
 
-      {/* Voice Assistant Widget floating */}
-      {user && <VoiceAssistant />}
+      {/* Voice Assistant Widget floating on non-chat routes (inline inside /copilot and /chat headers to prevent input overlap) */}
+      {user && location.pathname !== '/copilot' && location.pathname !== '/chat' && (
+        <VoiceAssistant />
+      )}
 
       {/* Global Regional Settings Modal */}
       <RegionalSettingsModal 
@@ -296,6 +356,8 @@ export const AppContent = () => {
 
   return (
     <BrowserRouter>
+      {/* Route-aware dynamic SEO metadata, canonical links, and private-route noindex */}
+      <SeoManager />
       {/* Native Push Notification Lifecycle & Router Navigation Integration */}
       <NativePushNotifier />
 
@@ -313,13 +375,15 @@ export const AppContent = () => {
         theme="colored"
       />
       <React.Suspense fallback={
-        <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950">
+        <main id="main-content" className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950">
           <div className="w-10 h-10 border-4 border-t-transparent border-brand-500 rounded-full animate-spin"></div>
-        </div>
+        </main>
       }>
         <Routes>
           {/* Public auth pages */}
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/admin-login" element={<AdminLogin />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/register" element={<Register />} />

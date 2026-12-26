@@ -20,6 +20,7 @@ import {
   Check,
   RefreshCw
 } from 'lucide-react';
+import { api, extractApiError } from '../services/api';
 
 export const OrganizationWorkspace: React.FC = () => {
   const { t } = useTranslation();
@@ -52,6 +53,7 @@ export const OrganizationWorkspace: React.FC = () => {
   // Import form
   const [importText, setImportText] = useState('');
   const [importPreview, setImportPreview] = useState<any>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -61,29 +63,28 @@ export const OrganizationWorkspace: React.FC = () => {
 
   const loadWorkspaceData = async () => {
     setLoading(true);
+    setActionError(null);
     try {
-      const token = localStorage.getItem('token');
-      if (!token || !id) return;
-
-      const headers = { Authorization: `Bearer ${token}` };
+      if (!id) return;
 
       const [orgRes, dashRes, farmsRes, membersRes, tasksRes, reportsRes] = await Promise.all([
-        fetch(`/api/organizations/${id}`, { headers }).then(r => r.json()),
-        fetch(`/api/organizations/${id}/dashboard`, { headers }).then(r => r.json()),
-        fetch(`/api/organizations/${id}/farms`, { headers }).then(r => r.json()),
-        fetch(`/api/organizations/${id}/members`, { headers }).then(r => r.json()),
-        fetch(`/api/organizations/${id}/tasks`, { headers }).then(r => r.json()),
-        fetch(`/api/organizations/${id}/reports`, { headers }).then(r => r.json())
+        api.get(`/organizations/${id}`).then(r => r.data),
+        api.get(`/organizations/${id}/dashboard`).then(r => r.data),
+        api.get(`/organizations/${id}/farms`).then(r => r.data),
+        api.get(`/organizations/${id}/members`).then(r => r.data),
+        api.get(`/organizations/${id}/tasks`).then(r => r.data),
+        api.get(`/organizations/${id}/reports`).then(r => r.data)
       ]);
 
-      if (orgRes.success) setOrg(orgRes.data);
-      if (dashRes.success) setDashboard(dashRes.data);
-      if (farmsRes.success) setFarms(farmsRes.data);
-      if (membersRes.success) setMembers(membersRes.data);
-      if (tasksRes.success) setTasks(tasksRes.data);
-      if (reportsRes.success) setReports(reportsRes.data);
-    } catch (err) {
+      if (orgRes?.success) setOrg(orgRes.data);
+      if (dashRes?.success) setDashboard(dashRes.data);
+      if (farmsRes?.success) setFarms(farmsRes.data);
+      if (membersRes?.success) setMembers(membersRes.data);
+      if (tasksRes?.success) setTasks(tasksRes.data);
+      if (reportsRes?.success) setReports(reportsRes.data);
+    } catch (err: any) {
       console.error('Error loading organization workspace:', err);
+      setActionError(extractApiError(err, 'Unable to load organization workspace.'));
     } finally {
       setLoading(false);
     }
@@ -91,46 +92,41 @@ export const OrganizationWorkspace: React.FC = () => {
 
   const handleInviteMember = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/invitations`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ email: inviteEmail, role: inviteRole })
+      const res = await api.post(`/organizations/${id}/invitations`, {
+        email: inviteEmail.trim(),
+        role: inviteRole
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.data?.success) {
         setInviteModalOpen(false);
         setInviteEmail('');
         loadWorkspaceData();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error inviting member:', err);
+      setActionError(extractApiError(err, 'Failed to invite member.'));
     }
   };
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/tasks`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          farmId: newTask.farmId || (farms[0]?.id || ''),
-          title: newTask.title,
-          priority: newTask.priority,
-          dueDate: newTask.dueDate
-        })
+      const res = await api.post(`/organizations/${id}/tasks`, {
+        farmId: newTask.farmId || (farms[0]?.id || ''),
+        title: newTask.title.trim(),
+        priority: newTask.priority,
+        dueDate: newTask.dueDate
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.data?.success) {
         setTaskModalOpen(false);
         setNewTask({ farmId: '', title: '', priority: 'medium', dueDate: new Date().toISOString().split('T')[0] });
         loadWorkspaceData();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error creating task:', err);
+      setActionError(extractApiError(err, 'Failed to create organization task.'));
     }
   };
 
@@ -138,87 +134,92 @@ export const OrganizationWorkspace: React.FC = () => {
     e.preventDefault();
     if (!copilotQuery.trim() || queryingCopilot) return;
 
-    const q = copilotQuery;
+    const q = copilotQuery.trim();
     setCopilotQuery('');
     setQueryingCopilot(true);
+    setActionError(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/copilot/query`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ question: q })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setCopilotResponses(prev => [...prev, { question: q, answer: data.data.answer }]);
+      const res = await api.post(`/organizations/${id}/copilot/query`, { question: q });
+      if (res.data?.success && res.data?.data?.answer) {
+        setCopilotResponses(prev => [...prev, { question: q, answer: res.data.data.answer }]);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Copilot query error:', err);
+      setActionError(extractApiError(err, 'Organization Copilot request failed.'));
     } finally {
       setQueryingCopilot(false);
     }
   };
 
   const handleGenerateReport = async (type: string) => {
+    setActionError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/reports/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          title: `${type.replace('_', ' ')} Report`,
-          reportType: type,
-          periodStart: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-          periodEnd: new Date()
-        })
+      const res = await api.post(`/organizations/${id}/reports/generate`, {
+        title: `${type.replace('_', ' ')} Report`,
+        reportType: type,
+        periodStart: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        periodEnd: new Date()
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.data?.success) {
         loadWorkspaceData();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error generating report:', err);
+      setActionError(extractApiError(err, 'Failed to generate report.'));
+    }
+  };
+
+  const handleExportReport = async (reportId: string) => {
+    try {
+      const res = await api.get(`/organizations/${id}/reports/${reportId}/export`, {
+        responseType: 'blob'
+      });
+      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `org_report_${reportId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setActionError(extractApiError(err, 'Failed to export report CSV.'));
     }
   };
 
   const handlePreviewImport = async () => {
+    setActionError(null);
     try {
       const records = [
         { farmName: 'East Agro Block 1', sizeAcres: 12.5, cropName: 'Cotton', state: 'Maharashtra', district: 'Nagpur' },
         { farmName: 'North Valley Field B', sizeAcres: 8.0, cropName: 'Wheat', state: 'Punjab', district: 'Ludhiana' }
       ];
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/import/preview`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ records })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setImportPreview({ records, result: data.data });
+      const res = await api.post(`/organizations/${id}/import/preview`, { records });
+      if (res.data?.success) {
+        setImportPreview({ records, result: res.data.data });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error previewing import:', err);
+      setActionError(extractApiError(err, 'Failed to preview batch import.'));
     }
   };
 
   const handleExecuteImport = async () => {
     if (!importPreview?.records) return;
+    setActionError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/organizations/${id}/import/execute`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ records: importPreview.records })
+      const res = await api.post(`/organizations/${id}/import/execute`, {
+        records: importPreview.records
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.data?.success) {
         setImportPreview(null);
         loadWorkspaceData();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error executing import:', err);
+      setActionError(extractApiError(err, 'Failed to execute batch import.'));
     }
   };
 
@@ -232,6 +233,18 @@ export const OrganizationWorkspace: React.FC = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
+      {actionError && (
+        <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-300 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-red-600 dark:text-red-300 font-bold hover:underline shrink-0"
+          >
+            {t('common.dismiss', 'Dismiss')}
+          </button>
+        </div>
+      )}
       {/* Workspace Banner */}
       <div className="bg-white dark:bg-dark-900 border border-gray-200 dark:border-dark-800 p-6 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -448,14 +461,14 @@ export const OrganizationWorkspace: React.FC = () => {
                   <h4 className="text-xs font-bold text-gray-900 dark:text-dark-50">{r.title}</h4>
                   <p className="text-[10px] text-gray-400">{r.summary}</p>
                 </div>
-                <a
-                  href={`/api/organizations/${id}/reports/${r.id}/export`}
-                  download
+                <button
+                  type="button"
+                  onClick={() => handleExportReport(r.id)}
                   className="flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline"
                 >
                   <Download className="w-3.5 h-3.5" />
                   CSV Export
-                </a>
+                </button>
               </div>
             ))}
           </div>

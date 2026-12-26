@@ -80,6 +80,7 @@ export const DiseaseDetection: React.FC = () => {
   // History list
   const [historyList, setHistoryList] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   // Load user's farms if authenticated
   useEffect(() => {
@@ -100,18 +101,28 @@ export const DiseaseDetection: React.FC = () => {
     }
   }, [token]);
 
+  const loadHistory = async () => {
+    if (!token) return;
+    setLoadingHistory(true);
+    setHistoryError(null);
+    try {
+      const res = await api.get('/diseases/history');
+      if (res.data?.success) {
+        setHistoryList(Array.isArray(res.data.history) ? res.data.history : []);
+      } else {
+        setHistoryError(res.data?.message || 'Unable to load scan history.');
+      }
+    } catch (err: any) {
+      setHistoryError(err?.response?.data?.message || 'Failed to load disease scan history from backend.');
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   // Load scan history when tab switches to history
   useEffect(() => {
     if (activeTab === 'history' && token) {
-      setLoadingHistory(true);
-      api.get('/diseases/history')
-        .then(res => {
-          if (res.data?.success) {
-            setHistoryList(res.data.history || []);
-          }
-        })
-        .catch(err => console.warn('History fetch error:', err))
-        .finally(() => setLoadingHistory(false));
+      void loadHistory();
     }
   }, [activeTab, token]);
 
@@ -122,6 +133,10 @@ export const DiseaseDetection: React.FC = () => {
       setValidationMessage('Please select a valid image file (JPG, PNG, WEBP, or HEIC).');
       return false;
     }
+    if (file.size === 0) {
+      setValidationMessage('This file appears empty. Please choose a valid leaf photo.');
+      return false;
+    }
     if (file.size > 10 * 1024 * 1024) {
       setValidationMessage('File size exceeds 10MB limit. Please upload a smaller leaf image.');
       return false;
@@ -129,12 +144,108 @@ export const DiseaseDetection: React.FC = () => {
     return true;
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const inspectClientImage = (file: File, previewHint?: string): Promise<{ ok: boolean; error?: string; url: string }> => {
+    const canCreateObjectUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+    const objectUrl = previewHint || (canCreateObjectUrl ? URL.createObjectURL(file) : '');
+    return new Promise((resolve) => {
+      if (
+        !objectUrl ||
+        file.type.toLowerCase() === 'image/heic' ||
+        (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent))
+      ) {
+        resolve({ ok: true, url: objectUrl });
+        return;
+      }
+      const img = new Image();
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          resolve({ ok: true, url: objectUrl });
+        }
+      }, 400);
+      img.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (img.naturalWidth < 80 || img.naturalHeight < 80) {
+          resolve({
+            ok: false,
+            error: `Image is too small (${img.naturalWidth}x${img.naturalHeight}px). Please upload a clear plant photo at least 80x80 pixels.`,
+            url: objectUrl
+          });
+          return;
+        }
+        const ratio = img.naturalWidth / img.naturalHeight;
+        if (ratio > 3.2 || ratio < 0.31) {
+          resolve({
+            ok: false,
+            error: 'Image aspect ratio looks like a banner or storyboard strip rather than a crop photo. Please upload a single leaf close-up.',
+            url: objectUrl
+          });
+          return;
+        }
+        // Check whether canvas pixels are nearly solid/blank
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 32;
+          canvas.height = 32;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, 32, 32);
+            const data = ctx.getImageData(0, 0, 32, 32).data;
+            let sum = 0;
+            let sumSq = 0;
+            const n = data.length / 4;
+            for (let i = 0; i < data.length; i += 4) {
+              const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              sum += lum;
+              sumSq += lum * lum;
+            }
+            const mean = sum / n;
+            const variance = sumSq / n - mean * mean;
+            if (variance < 3) {
+              resolve({
+                ok: false,
+                error: 'Uploaded image appears blank or solid-colored. Please capture a clear photo showing plant leaves.',
+                url: objectUrl
+              });
+              return;
+            }
+          }
+        } catch {
+          // Canvas security fallback — server still validates
+        }
+        resolve({ ok: true, url: objectUrl });
+      };
+      img.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({
+          ok: false,
+          error: 'Could not decode image file. It may be corrupted or an invalid format.',
+          url: objectUrl
+        });
+      };
+      img.src = objectUrl;
+    });
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (!validateFile(file)) return;
+      const check = await inspectClientImage(file);
+      if (!check.ok) {
+        URL.revokeObjectURL(check.url);
+        setValidationMessage(check.error || 'Unsuitable image selected.');
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        return;
+      }
       setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
+      setPreviewUrl(check.url);
       setAssessment(null);
       setError('');
       setSpeaking(false);
@@ -151,8 +262,16 @@ export const DiseaseDetection: React.FC = () => {
       }
       if (res.file) {
         if (!validateFile(res.file)) return;
+        const check = await inspectClientImage(res.file, res.previewUrl);
+        if (!check.ok) {
+          if (check.url && check.url.startsWith('blob:') && typeof URL.revokeObjectURL === 'function') {
+            URL.revokeObjectURL(check.url);
+          }
+          setValidationMessage(check.error || 'Unsuitable image selected.');
+          return;
+        }
         setSelectedFile(res.file);
-        setPreviewUrl(res.previewUrl || URL.createObjectURL(res.file));
+        setPreviewUrl(res.previewUrl || check.url);
         setAssessment(null);
         setError('');
         setSpeaking(false);
@@ -243,7 +362,7 @@ export const DiseaseDetection: React.FC = () => {
   const handleReadAloud = () => {
     if (!assessment) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      notify.warning(t('voice.tts_unsupported') || 'Speech synthesis is not supported on this device.', 'Voice');
+      notify.warning(t('voice.tts_unsupported', 'Speech synthesis is not supported on this device.'), 'Voice');
       return;
     }
 
@@ -560,7 +679,7 @@ export const DiseaseDetection: React.FC = () => {
             <h3 className="font-extrabold text-base text-gray-800 dark:text-dark-100 pb-2 border-b border-gray-50 dark:border-dark-850 flex items-center justify-between">
               <span>{t('disease.uploader.title')}</span>
               <span className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase bg-brand-50 dark:bg-brand-950/40 px-2 py-0.5 rounded-md">
-                Step 19 Intelligence
+                AI Leaf Diagnosis
               </span>
             </h3>
 
@@ -802,7 +921,49 @@ export const DiseaseDetection: React.FC = () => {
                       Crop: <span className="text-brand-600 dark:text-brand-400 font-bold">{assessment.crop}</span> | Scientific: {assessment.scientificName} | Local: {assessment.localName}
                     </p>
                   </div>
+                  {(previewUrl || (assessment.imageUri && !assessment.imageUri.includes('unsplash.com'))) && (
+                    <div className="shrink-0">
+                      <img
+                        src={
+                          previewUrl ||
+                          (assessment.imageUri?.startsWith('/api/')
+                            ? `${getApiBaseUrl().replace(/\/api$/, '')}${assessment.imageUri}`
+                            : assessment.imageUri)
+                        }
+                        alt="Analyzed crop upload"
+                        className="w-20 h-20 rounded-2xl object-cover border border-gray-200 dark:border-dark-700 shadow-xs"
+                      />
+                    </div>
+                  )}
                 </div>
+
+                {/* Clear separation: Visual Image Evidence vs Farmer Observations */}
+                {(assessment.visualObservations?.length > 0 || assessment.farmerObservations || assessment.farmerNotes) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-dark-850 border border-slate-200/70 dark:border-dark-800">
+                      <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-dark-300 mb-1.5">
+                        Visual Image Findings
+                      </h4>
+                      {assessment.visualObservations?.length > 0 ? (
+                        <ul className="space-y-1 text-xs text-slate-700 dark:text-dark-200">
+                          {assessment.visualObservations.map((obs: string, idx: number) => (
+                            <li key={idx}>• {obs}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-slate-500 italic">No clear disease pattern confirmed visually from the image.</p>
+                      )}
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/10 border border-amber-200/60 dark:border-amber-900/30">
+                      <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1.5">
+                        Farmer Notes (Secondary Context)
+                      </h4>
+                      <p className="text-xs text-slate-700 dark:text-dark-200">
+                        {assessment.farmerObservations || assessment.farmerNotes || 'No additional written farmer observations provided.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Progression Note */}
                 {assessment.progressionNote && (
@@ -1009,12 +1170,24 @@ export const DiseaseDetection: React.FC = () => {
       ) : (
         /* History Timeline Tab */
         <div className="bg-white dark:bg-dark-900 rounded-3xl p-6 border border-gray-100 dark:border-dark-800/30 shadow-sm space-y-4">
-          <h3 className="font-extrabold text-base text-gray-800 dark:text-dark-100 pb-2 border-b border-gray-50 dark:border-dark-850 flex items-center justify-between">
-            <span>Scan History & Re-check Timeline</span>
-            <span className="text-xs font-semibold text-gray-400">{historyList.length} Scans Logged</span>
-          </h3>
+          <div className="pb-2 border-b border-gray-50 dark:border-dark-850 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-extrabold text-base text-gray-800 dark:text-dark-100">
+                Scan History & Re-check Timeline
+              </h3>
+              <p className="text-[11px] text-gray-400">
+                Verified diagnoses are stored privately for up to 7 days (newest first) and expired scans are removed automatically.
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-gray-400 shrink-0">{historyList.length} Scans Logged</span>
+          </div>
 
-          {loadingHistory ? (
+          {historyError ? (
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between">
+              <span>{historyError}</span>
+              <button type="button" onClick={loadHistory} className="underline font-bold">Retry</button>
+            </div>
+          ) : loadingHistory ? (
             <div className="py-12 text-center text-gray-400">
               <div className="w-8 h-8 border-3 border-t-transparent border-brand-500 rounded-full animate-spin mx-auto mb-2"></div>
               <p className="text-xs font-semibold">Loading scan history log...</p>
@@ -1033,8 +1206,16 @@ export const DiseaseDetection: React.FC = () => {
                   className="p-4 bg-gray-50/70 dark:bg-dark-950/40 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-3">
-                    {item.imageUri ? (
-                      <img src={item.imageUri} alt="Scan" className="w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-200 dark:border-dark-800" />
+                    {item.imageUri && !item.imageUri.includes('unsplash.com') ? (
+                      <img
+                        src={
+                          item.imageUri.startsWith('/api/')
+                            ? `${getApiBaseUrl().replace(/\/api$/, '')}${item.imageUri}`
+                            : item.imageUri
+                        }
+                        alt="Scan"
+                        className="w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-200 dark:border-dark-800"
+                      />
                     ) : (
                       <div className="w-14 h-14 bg-gray-200 dark:bg-dark-800 rounded-xl flex items-center justify-center shrink-0 text-gray-400">
                         <ScanEye size={20} />

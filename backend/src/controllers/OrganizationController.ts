@@ -38,11 +38,20 @@ export class OrganizationController {
    */
   static async createOrganization(req: Request, res: Response): Promise<void> {
     try {
-      const userId = (req as any).user.id;
+      const userId = (req as any).user?.id;
+      if (!userId) {
+        res.status(401).json({ success: false, error: 'Authentication required', message: 'Authentication required' });
+        return;
+      }
+      if (!req.body || typeof req.body !== 'object') {
+        res.status(400).json({ success: false, error: 'Invalid request body', message: 'Invalid request body' });
+        return;
+      }
       const org = await OrganizationService.createOrganization(userId, req.body);
       res.status(201).json({ success: true, data: org });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: err.message });
+      const message = err?.message || 'Failed to create organization';
+      res.status(400).json({ success: false, error: message, message });
     }
   }
 

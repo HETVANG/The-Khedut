@@ -1,8 +1,15 @@
 import { Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
+import path from 'path';
+import fs from 'fs';
 import { AuthRequest } from '../middleware/auth';
 import { Disease } from '../models/Disease';
 import { DiseaseHistory } from '../models/DiseaseHistory';
-import { DiseaseIntelligenceService } from '../services/disease/diseaseIntelligenceService';
+import { Farm } from '../models/Farm';
+import {
+  DiseaseIntelligenceService,
+  getSevenDayRetentionCutoff
+} from '../services/disease/diseaseIntelligenceService';
 import { escapeRegex } from '../utils/marketUtils';
 
 export class DiseaseController {
@@ -18,6 +25,15 @@ export class DiseaseController {
       const headerLang = (req.headers['accept-language'] as string)?.split(',')[0]?.trim();
       const lang = (req.query.lang as string) || (req.body.language as string) || headerLang || (req.user?.settings?.language) || 'en';
       const farmId = req.body.farmId || req.query.farmId || undefined;
+      if (farmId && !Types.ObjectId.isValid(String(farmId))) {
+        return res.status(400).json({ success: false, message: 'Invalid farm identifier.' });
+      }
+      if (farmId && req.user) {
+        const ownedFarm = await Farm.findOne({ _id: farmId, user: req.user._id }).lean();
+        if (!ownedFarm) {
+          return res.status(403).json({ success: false, message: 'Access denied for the specified farm.' });
+        }
+      }
       const crop = req.body.crop || req.query.crop || undefined;
       const variety = req.body.variety || undefined;
       const growthStage = req.body.growthStage || undefined;
@@ -54,22 +70,29 @@ export class DiseaseController {
         preventiveTips: assessment.preventiveTips
       };
 
-      // Upsert into Disease collection
-      try {
-        await Disease.findOneAndUpdate(
-          { name: assessment.diseaseName },
-          {
-            name: assessment.diseaseName,
-            symptoms: assessment.symptoms,
-            causes: assessment.possibleCauses,
-            chemicalTreatment: assessment.chemicalTreatment,
-            organicTreatment: assessment.organicTreatment,
-            preventiveTips: assessment.preventiveTips
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-      } catch (dbErr) {
-        console.warn('[DiseaseController] Cache update warning:', dbErr);
+      // Upsert into shared Disease dictionary ONLY when visual diagnosis succeeded cleanly (never pollute with UNCERTAIN or INSUFFICIENT_IMAGE_QUALITY)
+      const shouldCacheDiseaseEntry =
+        assessment.suitableForDiagnosis !== false &&
+        assessment.condition !== 'INSUFFICIENT_IMAGE_QUALITY' &&
+        assessment.condition !== 'UNCERTAIN';
+
+      if (shouldCacheDiseaseEntry) {
+        try {
+          await Disease.findOneAndUpdate(
+            { name: assessment.diseaseName },
+            {
+              name: assessment.diseaseName,
+              symptoms: assessment.symptoms,
+              causes: assessment.possibleCauses,
+              chemicalTreatment: assessment.chemicalTreatment,
+              organicTreatment: assessment.organicTreatment,
+              preventiveTips: assessment.preventiveTips
+            },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+        } catch (dbErr) {
+          console.warn('[DiseaseController] Cache update warning:', dbErr);
+        }
       }
 
       return res.json({
@@ -95,7 +118,7 @@ export class DiseaseController {
   }
 
   /**
-   * Fetch disease history logs for authenticated user
+   * Fetch disease history logs for authenticated user (strictly tenant-isolated, max 7 days, newest first)
    */
   static async getHistory(req: AuthRequest, res: Response, next: NextFunction) {
     try {
@@ -103,29 +126,43 @@ export class DiseaseController {
         return res.status(401).json({ success: false, message: 'Authentication required' });
       }
 
+      // Sweep expired >7-day scans and clean up orphaned assets safely
+      try {
+        await DiseaseIntelligenceService.cleanupExpiredScans();
+      } catch (cleanupErr) {
+        console.warn('[DiseaseController.getHistory] Expired cleanup warn:', cleanupErr);
+      }
+
       const { farmId, crop, limit = 20, page = 1 } = req.query;
-      const query: any = { user: req.user._id };
+      const sevenDaysAgo = getSevenDayRetentionCutoff();
+      const query: any = {
+        user: req.user._id,
+        createdAt: { $gte: sevenDaysAgo }
+      };
 
       if (farmId) query.farm = farmId;
       if (crop) query.crop = new RegExp(escapeRegex(crop as string), 'i');
 
-      const skip = (Number(page) - 1) * Number(limit);
+      const numLimit = Math.min(50, Math.max(1, Number(limit) || 20));
+      const numPage = Math.max(1, Number(page) || 1);
+      const skip = (numPage - 1) * numLimit;
 
       const [history, total] = await Promise.all([
         DiseaseHistory.find(query)
           .sort({ createdAt: -1 })
           .skip(skip)
-          .limit(Number(limit)),
+          .limit(numLimit),
         DiseaseHistory.countDocuments(query)
       ]);
 
       return res.json({
         success: true,
         history,
+        retentionDays: 7,
         pagination: {
           total,
-          page: Number(page),
-          pages: Math.ceil(total / Number(limit))
+          page: numPage,
+          pages: Math.ceil(total / numLimit)
         }
       });
     } catch (error) {
@@ -134,21 +171,40 @@ export class DiseaseController {
   }
 
   /**
-   * Fetch single scan detail by ID
+   * Serve locally stored disease scan images safely
+   */
+  static async serveScanImage(req: AuthRequest, res: Response) {
+    const rawName = path.basename(String(req.params.filename || ''));
+    if (!/^[a-zA-Z0-9._-]+$/.test(rawName)) {
+      return res.status(400).json({ success: false, message: 'Invalid image filename' });
+    }
+    const targetPath = path.resolve(process.cwd(), 'uploads/scans', rawName);
+    if (!fs.existsSync(targetPath)) {
+      return res.status(404).json({ success: false, message: 'Scan image expired or not found' });
+    }
+    return res.sendFile(targetPath);
+  }
+
+  /**
+   * Fetch single scan detail by ID (enforces ownership and 7-day retention window)
    */
   static async getHistoryById(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       if (!req.user) {
         return res.status(401).json({ success: false, message: 'Authentication required' });
       }
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({ success: false, message: 'Invalid scan history identifier' });
+      }
 
       const scan = await DiseaseHistory.findOne({
         _id: req.params.id,
-        user: req.user._id
+        user: req.user._id,
+        createdAt: { $gte: getSevenDayRetentionCutoff() }
       });
 
       if (!scan) {
-        return res.status(404).json({ success: false, message: 'Scan history record not found' });
+        return res.status(404).json({ success: false, message: 'Scan history record not found or expired' });
       }
 
       return res.json({
@@ -167,6 +223,9 @@ export class DiseaseController {
     try {
       if (!req.user) {
         return res.status(401).json({ success: false, message: 'Authentication required' });
+      }
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({ success: false, message: 'Invalid scan history identifier' });
       }
 
       const { days = 5, notes } = req.body;
@@ -197,15 +256,18 @@ export class DiseaseController {
       }
 
       const farmId = req.params.farmId;
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const sevenDaysAgo = getSevenDayRetentionCutoff();
 
       const query: any = {
         user: req.user._id,
-        createdAt: { $gte: thirtyDaysAgo },
-        condition: { $ne: 'HEALTHY' }
+        createdAt: { $gte: sevenDaysAgo },
+        condition: { $nin: ['HEALTHY', 'INSUFFICIENT_IMAGE_QUALITY'] }
       };
 
       if (farmId && farmId !== 'all') {
+        if (!Types.ObjectId.isValid(farmId)) {
+          return res.status(400).json({ success: false, message: 'Invalid farm identifier' });
+        }
         query.farm = farmId;
       }
 

@@ -53,45 +53,42 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(true);
   const notificationRef = useRef<HTMLDivElement>(null);
 
-  // Active Farm Alerts & System Notifications
-  const [alerts, setAlerts] = useState<FarmAlert[]>([
+  const alertItems = [
     {
       id: 'alert-weather',
-      title: 'Weather Advisory',
-      message: 'Optimal spray window: Low wind speed (<8 km/h) forecast for next 6 hours.',
-      time: '10m ago',
-      type: 'weather',
+      title: t('notifications.weather_title', 'Weather Advisory'),
+      message: t('notifications.weather_msg', 'Optimal spray window: Low wind speed (<8 km/h) forecast for next 6 hours.'),
+      time: t('notifications.time_10m', '10m ago'),
+      type: 'weather' as const,
       route: '/weather',
-      read: false,
     },
     {
       id: 'alert-market',
-      title: 'Mandi Price Index',
-      message: 'Wheat modal price at Rajkot APMC is trading firm at ₹2,850/Quintal (+4.2%).',
-      time: '1h ago',
-      type: 'market',
+      title: t('notifications.market_title', 'Mandi Price Index'),
+      message: t('notifications.market_msg', 'Wheat modal price at Rajkot APMC is trading firm at ₹2,850/Quintal (+4.2%).'),
+      time: t('notifications.time_1h', '1h ago'),
+      type: 'market' as const,
       route: '/market',
-      read: false,
     },
     {
       id: 'alert-disease',
-      title: 'Crop Health Alert',
-      message: 'Follow-up diagnosis recommended for Field #1 after recent humidity change.',
-      time: '3h ago',
-      type: 'disease',
+      title: t('notifications.disease_title', 'Crop Health Alert'),
+      message: t('notifications.disease_msg', 'Follow-up diagnosis recommended for Field #1 after recent humidity change.'),
+      time: t('notifications.time_3h', '3h ago'),
+      type: 'disease' as const,
       route: '/disease',
-      read: false,
     },
     {
       id: 'alert-irrigation',
-      title: 'Smart Irrigation',
-      message: 'Moisture balance for active crop cycle is stable (60%). Next cycle in 36h.',
-      time: '5h ago',
-      type: 'irrigation',
+      title: t('notifications.irrigation_title', 'Smart Irrigation'),
+      message: t('notifications.irrigation_msg', 'Moisture balance for active crop cycle is stable (60%). Next cycle in 36h.'),
+      time: t('notifications.time_5h', '5h ago'),
+      type: 'irrigation' as const,
       route: '/irrigation',
-      read: false,
     },
-  ]);
+  ];
+  const [readAlertIds, setReadAlertIds] = useState<string[]>([]);
+  const alerts: FarmAlert[] = alertItems.map(a => ({ ...a, read: readAlertIds.includes(a.id) }));
 
   const languagesList = [
     { code: 'en', label: 'English', short: 'EN' },
@@ -160,13 +157,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
   };
 
   const handleAlertClick = (alert: FarmAlert) => {
-    setAlerts(prev => prev.map(a => a.id === alert.id ? { ...a, read: true } : a));
+    setReadAlertIds(prev => (prev.includes(alert.id) ? prev : [...prev, alert.id]));
+    if (readAlertIds.length + 1 >= alertItems.length) {
+      setHasUnreadNotifications(false);
+    }
     setIsNotificationOpen(false);
     navigate(alert.route);
   };
 
   const handleMarkAllRead = () => {
-    setAlerts(prev => prev.map(a => ({ ...a, read: true })));
+    setReadAlertIds(alertItems.map(a => a.id));
     setHasUnreadNotifications(false);
   };
 
@@ -214,7 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
               THE KHEDUT<sup className="text-[8px] xs:text-[9px] font-bold ml-0.5 text-[#15803d] dark:text-emerald-400">®</sup>
             </span>
             <span className="text-[8px] xs:text-[8.5px] sm:text-[9.5px] font-medium text-slate-600 dark:text-dark-300 tracking-normal leading-tight mt-0.5 whitespace-nowrap hidden min-[360px]:block">
-              Smart Agriculture. Better Decisions.
+              {t('navbar.tagline', 'Smart Agriculture. Better Decisions.')}
             </span>
           </div>
         </div>
@@ -239,8 +239,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
           <button
             type="button"
             onClick={handleOpenVoiceSearch}
-            aria-label="Voice Search"
-            title="Voice Search"
+            aria-label={t('navbar.voice_search', 'Voice Search')}
+            title={t('navbar.voice_search', 'Voice Search')}
             className="text-slate-700 dark:text-dark-200 hover:text-brand-700 dark:hover:text-brand-400 transition-colors p-0.5 active:scale-95"
           >
             <Mic size={16} className="stroke-[2.2]" />
@@ -273,8 +273,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
           <button
             type="button"
             onClick={() => setIsNotificationOpen(prev => !prev)}
-            aria-label="View Farm Alerts and Notifications"
-            title="Farm Alerts & Notifications"
+            aria-label={t('notifications.title', 'View Farm Alerts and Notifications')}
+            title={t('notifications.title', 'Farm Alerts & Notifications')}
             className="relative flex items-center justify-center w-9 h-9 text-slate-700 dark:text-dark-200 hover:bg-slate-100 dark:hover:bg-dark-800 rounded-full transition-colors active:scale-95 shrink-0"
           >
             <Bell size={20} className="stroke-[2]" />
@@ -347,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
 
               <div className="px-4 py-2.5 bg-slate-50 dark:bg-dark-950/60 border-t border-slate-100 dark:border-dark-800 text-center">
                 <span className="text-[10px] text-slate-400 font-medium">
-                  The Khedut Agronomic Monitoring System Active
+                  {t('notifications.monitoring_active', 'The Khedut Agronomic Monitoring System Active')}
                 </span>
               </div>
             </div>
@@ -369,7 +369,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
             title="Configure regional settings"
           >
             <Globe size={14} />
-            <span>Region</span>
+            <span>{t('navbar.region', 'Region')}</span>
           </button>
         )}
 

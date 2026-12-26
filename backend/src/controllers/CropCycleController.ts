@@ -1,4 +1,5 @@
 import { Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
 import { AuthRequest } from '../middleware/auth';
 import { CropLifecycleService } from '../services/lifecycle/cropLifecycleService';
 import { Farm } from '../models/Farm';
@@ -11,13 +12,38 @@ export class CropCycleController {
     try {
       if (!req.user) return res.status(401).json({ success: false, message: 'Authentication required' });
 
-      const { farmId, field, fieldName, cropName, variety, plantingDate, expectedHarvestDate, area, areaAcres, areaUnit, seedSource, notes } = req.body;
+      const {
+        farmId,
+        field,
+        fieldName,
+        cropName,
+        variety,
+        plantingDate,
+        expectedHarvestDate,
+        area,
+        areaAcres,
+        areaUnit,
+        irrigationMethod,
+        waterSource,
+        seedSource,
+        targetYieldKg,
+        notes
+      } = req.body;
       if (!cropName || !plantingDate) {
         return res.status(400).json({ success: false, message: 'Crop name and planting date are required.' });
       }
 
       let targetFarmId = farmId;
-      if (!targetFarmId) {
+      if (targetFarmId) {
+        if (!Types.ObjectId.isValid(String(targetFarmId))) {
+          return res.status(400).json({ success: false, message: 'Invalid farm identifier.' });
+        }
+        const ownedFarm = await Farm.findOne({ _id: targetFarmId, user: req.user._id }).lean();
+        if (!ownedFarm) {
+          return res.status(403).json({ success: false, message: 'Access denied for the specified farm.' });
+        }
+        targetFarmId = ownedFarm._id.toString();
+      } else {
         let existingFarm = await Farm.findOne({ user: req.user._id });
         if (!existingFarm) {
           existingFarm = await Farm.create({
@@ -25,7 +51,7 @@ export class CropCycleController {
             name: 'Main Farm',
             size: Number(areaAcres || area) || 2.5,
             soilType: 'Alluvial',
-            waterSource: 'Borewell'
+            waterSource: irrigationMethod || waterSource || 'Borewell'
           });
         }
         targetFarmId = existingFarm._id.toString();
@@ -40,7 +66,9 @@ export class CropCycleController {
         expectedHarvestDate,
         area: Number(area || areaAcres) || 1,
         areaUnit,
+        irrigationMethod: irrigationMethod || waterSource || '',
         seedSource,
+        targetYieldKg: targetYieldKg ? Number(targetYieldKg) : undefined,
         notes
       });
 
@@ -117,17 +145,44 @@ export class CropCycleController {
       if (!req.user) return res.status(401).json({ success: false, message: 'Authentication required' });
 
       const cycleId = req.params.id;
-      const { type, title, description, date, metadata } = req.body;
-      if (!type || !title) {
+      if (!Types.ObjectId.isValid(cycleId)) {
+        return res.status(400).json({ success: false, message: 'Invalid crop cycle identifier.' });
+      }
+      const { type, activityType, title, description, date, metadata, quantity, unit, cost } = req.body;
+      const rawType = (type || activityType || '').toString().trim();
+      if (!rawType || !title) {
         return res.status(400).json({ success: false, message: 'Activity type and title are required.' });
       }
 
+      const activityTypeMap: Record<string, string> = {
+        PLANTING: 'planting',
+        IRRIGATION: 'irrigation',
+        FERTILIZER: 'fertilizer',
+        PESTICIDE: 'pesticide',
+        DISEASE_SCAN: 'disease_scan',
+        SOIL_TEST: 'soil_test',
+        WEATHER_EVENT: 'weather_event',
+        INSPECTION: 'crop_inspection',
+        CROP_INSPECTION: 'crop_inspection',
+        HARVEST: 'harvesting',
+        HARVESTING: 'harvesting',
+        NOTE: 'note',
+        OTHER: 'other'
+      };
+      const normalizedType = activityTypeMap[rawType.toUpperCase()] || rawType.toLowerCase();
+      const mergedMetadata = {
+        ...(metadata && typeof metadata === 'object' ? metadata : {}),
+        ...(quantity !== undefined && quantity !== '' ? { quantity: Number(quantity) } : {}),
+        ...(unit ? { unit } : {}),
+        ...(cost !== undefined && cost !== '' ? { cost: Number(cost) } : {})
+      };
+
       const activity = await CropLifecycleService.logActivity(req.user._id.toString(), cycleId, {
-        type,
+        type: normalizedType,
         title,
         description,
         date,
-        metadata
+        metadata: mergedMetadata
       });
 
       return res.status(201).json({ success: true, activity });
@@ -144,17 +199,32 @@ export class CropCycleController {
       if (!req.user) return res.status(401).json({ success: false, message: 'Authentication required' });
 
       const cycleId = req.params.id;
-      const { quantity, unit, grade, sellingMarket, notes, completeCycle, harvestDate } = req.body;
-      if (typeof quantity !== 'number') {
+      if (!Types.ObjectId.isValid(cycleId)) {
+        return res.status(400).json({ success: false, message: 'Invalid crop cycle identifier.' });
+      }
+      const {
+        quantity,
+        actualYieldKg,
+        unit,
+        grade,
+        qualityGrade,
+        sellingMarket,
+        buyerName,
+        notes,
+        completeCycle,
+        harvestDate
+      } = req.body;
+      const numericQuantity = Number(quantity ?? actualYieldKg);
+      if (Number.isNaN(numericQuantity) || (quantity === undefined && actualYieldKg === undefined)) {
         return res.status(400).json({ success: false, message: 'Harvest quantity is required.' });
       }
 
       const updated = await CropLifecycleService.recordHarvest(req.user._id.toString(), cycleId, {
         harvestDate,
-        quantity,
+        quantity: numericQuantity,
         unit,
-        grade,
-        sellingMarket,
+        grade: grade || qualityGrade,
+        sellingMarket: sellingMarket || buyerName,
         notes,
         completeCycle: Boolean(completeCycle)
       });
@@ -173,6 +243,9 @@ export class CropCycleController {
       if (!req.user) return res.status(401).json({ success: false, message: 'Authentication required' });
 
       const cycleId = req.params.id;
+      if (!Types.ObjectId.isValid(cycleId)) {
+        return res.status(400).json({ success: false, message: 'Invalid crop cycle identifier.' });
+      }
       const updated = await CropLifecycleService.completeCropCycle(req.user._id.toString(), cycleId);
       return res.json({ success: true, cycle: updated });
     } catch (error: any) {

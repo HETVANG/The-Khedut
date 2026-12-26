@@ -383,12 +383,14 @@ export class AdminController {
       user.isBlocked = !user.isBlocked;
       await user.save();
 
+      const targetIdentifier = user.email || user.phone || user._id.toString();
+
       // Log the admin moderation event
       await AuditLog.create({
         adminId: req.user._id,
         action: user.isBlocked ? 'BLOCK_USER' : 'UNBLOCK_USER',
-        target: user.email,
-        details: `Admin ${req.user.name} toggled block status of user ${user.name} (${user.email}) to ${user.isBlocked}.`
+        target: targetIdentifier,
+        details: `Admin ${req.user.name} toggled block status of user ${user.name} (${targetIdentifier}) to ${user.isBlocked}.`
       });
 
       return res.json({

@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import { Send, Bot, User, Loader2, Sparkles, Volume2, Copy, Share2, VolumeX, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { VoiceInputButton } from '../components/voice/VoiceInputButton';
+import { VoiceAssistant } from '../components/VoiceAssistant';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -43,6 +44,12 @@ export const AIChat: React.FC = () => {
       'टमाटर की पत्तियों पर पीले धब्बे हैं। समाधान?',
       'कीट नियंत्रण के लिए नीम तेल का उपयोग कैसे करें?'
     ],
+    mr: [
+      'दुमट जमिनीत मी कोणते पीक घ्यावे?',
+      '५ एकर गव्हासाठी किती खत लागेल?',
+      'टोमॅटोच्या पानांवर पिवळे डाग आहेत. उपाय काय?',
+      'पांढऱ्या माशीवर सेंद्रिय कीटकनाशक कोणते वापरावे?'
+    ],
     gu: [
       'ગોરાડુ જમીન માટે કયો પાક ઉત્તમ છે?',
       '૫ એકર ઘઉંના પાક માટે કેટલું ખાતર જોઇશે?',
@@ -65,6 +72,7 @@ export const AIChat: React.FC = () => {
     const greetings: Record<string, string> = {
       en: 'Hello! I am THE KHEDUT AI. I can guide you with weather summaries, crop selections, soil fertility plans, disease remedies, and mandi prices. Ask me anything!',
       hi: 'नमस्ते! मैं THE KHEDUT एआई हूं। मैं फसल चयन, मौसम, खाद की गणना, पत्ती रोगों के उपचार और मंडी भाव में आपकी मदद कर सकता हूं। मुझसे कुछ भी पूछें!',
+      mr: 'नमस्कार! मी THE KHEDUT एआय आहे. हवामान अंदाज, पीक निवड, मातीची सुपीकता योजना, रोग उपाय आणि बाजारभावाबाबत मी तुम्हाला मदत करू शकतो. काहीही विचारा!',
       gu: 'નમસ્તે! હું ધ ખેડૂત (THE KHEDUT) એઆઈ છું. હું તમને પાક પસંદગી, હવામાન, ખાતરનું આયોજન, રોગ નિયંત્રણ અને મંડી ભાવો અંગે મદદ કરી શકું છું. ગમે તે પ્રશ્ન પૂછો!'
     };
     const newGreeting = greetings[i18n.language] || greetings.en;
@@ -183,14 +191,19 @@ export const AIChat: React.FC = () => {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] max-h-[800px] bg-white dark:bg-dark-900 border border-gray-100 dark:border-dark-800/30 rounded-3xl overflow-hidden shadow-sm">
       {/* Header Banner */}
-      <div className="px-6 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center gap-3">
-        <div className="p-2 bg-white/10 rounded-xl">
-          <Bot size={22} className="text-white" />
+      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 bg-white/10 rounded-xl shrink-0">
+            <Bot size={22} className="text-white" />
+          </div>
+          <div className="text-left min-w-0">
+            <h1 className="font-extrabold text-sm md:text-base tracking-tight truncate">{t('nav.chatbot')}</h1>
+            <p className="text-[10px] text-brand-100 font-medium truncate">
+              {t('copilot.ai_multilingual_badge', 'AI Advisory • Multilingual Support')}
+            </p>
+          </div>
         </div>
-        <div className="text-left">
-          <h2 className="font-extrabold text-sm md:text-base tracking-tight">{t('nav.chatbot')}</h2>
-          <p className="text-[10px] text-brand-100 font-medium">Powered by Gemini AI • Multilingual Support</p>
-        </div>
+        <VoiceAssistant variant="inline" className="shrink-0" />
       </div>
 
       {/* Messages */}

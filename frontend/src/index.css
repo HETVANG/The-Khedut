@@ -16,6 +16,17 @@
     @apply bg-dark-950 text-dark-50;
   }
 
+  /* Keyboard-accessible focus ring across all interactive elements */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 2px;
+  }
+
   /* Universal prevention of input/placeholder overflow on mobile screens */
   input, textarea {
     min-width: 0;
@@ -72,11 +83,11 @@
 }
 
 .btn-primary {
-  @apply px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg shadow-sm hover:shadow transition-all duration-200 flex items-center justify-center gap-2;
+  @apply px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg shadow-sm hover:shadow active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2;
 }
 
 .btn-secondary {
-  @apply px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-dark-800 dark:hover:bg-dark-700 text-gray-700 dark:text-dark-200 font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2;
+  @apply px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-dark-800 dark:hover:bg-dark-700 text-gray-700 dark:text-dark-200 font-medium rounded-lg active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2;
 }
 
 /* Voice Assistant Sound Wave Animations */
@@ -133,8 +144,8 @@
     .rounded-3xl {
       border-radius: 1rem !important;
     }
-    /* Touch target min-height enforcement */
-    button, input, select, textarea, .btn-primary, .btn-secondary {
+    /* Touch target min-height enforcement (preserve square checkboxes/radios) */
+    button, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .btn-primary, .btn-secondary {
       min-height: 44px;
     }
     /* Mobile responsive table container */
@@ -201,6 +212,16 @@ body.modal-scroll-locked .map-controls-overlay {
   main {
     padding: 0 !important;
     margin: 0 !important;
+  }
+}
+
+/* Reduced-motion accessibility support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

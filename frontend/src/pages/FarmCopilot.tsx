@@ -28,6 +28,7 @@ import {
   X
 } from 'lucide-react';
 import { VoiceInputButton } from '../components/voice/VoiceInputButton';
+import { VoiceAssistant } from '../components/VoiceAssistant';
 
 interface StructuredOutput {
   answer: string;
@@ -184,13 +185,18 @@ export const FarmCopilot: React.FC = () => {
 
       // Add initial greeting message if empty
       if (messages.length === 0) {
-        const farmName = ctxRes?.data?.context?.farm?.name || 'your farm';
-        const cropName = ctxRes?.data?.context?.farm?.crops?.[0]?.name || 'crop';
+        const farmName = ctxRes?.data?.context?.farm?.name || t('copilot.default_farm', 'your farm');
+        const cropName = ctxRes?.data?.context?.farm?.crops?.[0]?.name || t('copilot.default_crop', 'crop');
         setMessages([
           {
             id: 'msg-init',
             role: 'model',
-            text: `Welcome to your AI Farm Copilot! I have loaded live context for **${farmName}** (${cropName}). How can I assist your farming operations today?`,
+            text:
+              t('copilot.welcome_message', {
+                defaultValue: 'Welcome to your AI Farm Copilot! I have loaded live context for **{{farm}}** ({{crop}}). How can I assist your farming operations today?',
+                farm: farmName,
+                crop: cropName
+              }) || `Welcome to your AI Farm Copilot! I have loaded live context for **${farmName}** (${cropName}).`,
             timestamp: new Date()
           }
         ]);
@@ -328,6 +334,16 @@ export const FarmCopilot: React.FC = () => {
         `આજના મંડી ભાવ અને બજાર વલણ જણાવો.`
       ];
     }
+    if (i18n.language === 'mr') {
+      return [
+        `आज माझ्या ${farmName ? `${farmName} मध्ये` : 'शेतात'} कोणती कामे करावीत?`,
+        `सध्याच्या हवामानाचा ${crop ? `${crop} पिकावर` : 'माझ्या पिकावर'} काही धोका आहे का?`,
+        `माझ्या पिकाची पाने पिवळी का पडत आहेत?`,
+        `सिंचनासाठी सर्वात योग्य वेळ कोणती आहे?`,
+        `मातीतील पोषक तत्वांचे संतुलन कसे सुधारावे?`,
+        `आजचे बाजार भाव आणि कल सांगा.`
+      ];
+    }
     if (i18n.language === 'hi') {
       return [
         `आज मुझे अपने ${farmName ? `${farmName} में` : 'खेत में'} क्या करना चाहिए?`,
@@ -353,108 +369,112 @@ export const FarmCopilot: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto text-left">
       {/* Top Copilot Header */}
-      <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-700 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-700 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 relative">
         <div className="space-y-1.5 sm:space-y-2 max-w-2xl z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-xs font-bold text-brand-100 uppercase tracking-wider">
-            <Brain size={14} className="text-emerald-300" /> Farm Intelligence Layer
+            <Brain size={14} className="text-emerald-300" /> {t('copilot.layer_badge', 'Farm Intelligence Layer')}
           </div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">AI Farm Copilot</h1>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">
+            {t('nav.copilot', 'AI Farm Copilot')}
+          </h1>
           <p className="text-xs md:text-sm text-brand-100 leading-relaxed">
-            Multi-factor decision engine combining live weather telemetry, soil parameters, market pricing, and leaf pathology into personalized agronomic guidance.
+            {t('copilot.header_subtitle', 'Multi-factor decision engine combining live weather telemetry, soil parameters, market pricing, and leaf pathology into personalized agronomic guidance.')}
           </p>
         </div>
 
-        {/* Farm Selector Dropdown */}
-        <div className="z-10 w-full md:w-auto shrink-0 bg-white/10 dark:bg-dark-900/40 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-white/20 flex flex-col gap-1.5">
-          <span className="text-[10px] uppercase font-bold text-brand-200 tracking-wider">Active Farm Context</span>
-          {farms.length > 0 ? (
-            <select
-              value={selectedFarmId}
-              onChange={(e) => handleFarmChange(e.target.value)}
-              className="bg-white text-gray-800 dark:bg-dark-900 dark:text-dark-100 font-bold text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-dark-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-            >
-              {farms.map((f: any) => (
-                <option key={f._id} value={f._id}>
-                  {f.name} ({f.size || 1} Acres • {f.village || 'Farm'})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="text-xs font-bold text-white flex items-center gap-2">
-              <MapPin size={14} className="text-emerald-300" />
-              <span>{farmContext?.farm?.name || 'Primary Farm Location'}</span>
-            </div>
-          )}
+        {/* Farm Selector + Non-overlapping Voice Mode Control */}
+        <div className="z-20 w-full md:w-auto shrink-0 flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2.5">
+          <VoiceAssistant variant="inline" />
+          <div className="bg-white/10 dark:bg-dark-900/40 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-white/20 flex flex-col gap-1.5">
+            <span className="text-[10px] uppercase font-bold text-brand-200 tracking-wider">
+              {t('copilot.active_farm_context', 'Active Farm Context')}
+            </span>
+            {farms.length > 0 ? (
+              <select
+                value={selectedFarmId}
+                onChange={(e) => handleFarmChange(e.target.value)}
+                className="bg-white text-gray-800 dark:bg-dark-900 dark:text-dark-100 font-bold text-xs px-3 py-2 rounded-xl border border-gray-200 dark:border-dark-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              >
+                {farms.map((f: any) => (
+                  <option key={f._id} value={f._id}>
+                    {f.name} ({f.size || 1} {t('copilot.acres_unit', 'Acres')} &bull; {f.village || t('copilot.farm_label', 'Farm')})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="text-xs font-bold text-white flex items-center gap-2">
+                <MapPin size={14} className="text-emerald-300" />
+                <span>{farmContext?.farm?.name || t('copilot.primary_location', 'Primary Farm Location')}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Farm Context Indicator Summary Bar */}
       {contextLoading ? (
         <div className="p-4 bg-white dark:bg-dark-900 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex items-center justify-center gap-2 text-xs text-gray-400">
-          <Loader2 size={16} className="animate-spin text-brand-500" /> Loading live farm telemetry...
+          <Loader2 size={16} className="animate-spin text-brand-500" /> {t('copilot.loading_telemetry', 'Loading live farm telemetry...')}
         </div>
       ) : farmContext ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <MapPin size={12} className="text-brand-500" /> Location
+              <MapPin size={12} className="text-brand-500" /> {t('copilot.stat_location', 'Location')}
             </span>
             <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
-              {farmContext.farm.location.district || farmContext.farm.location.address || 'Location Set'}
+              {farmContext.farm.location.district || farmContext.farm.location.address || t('copilot.location_set', 'Location Set')}
             </span>
           </div>
 
           <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <Sprout size={12} className="text-emerald-500" /> Primary Crop
+              <Sprout size={12} className="text-emerald-500" /> {t('copilot.stat_crop', 'Primary Crop')}
             </span>
             <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
-              {farmContext.farm.crops[0]?.name || 'General Crop'}
+              {farmContext.farm.crops?.[0]?.name || t('copilot.general_crop', 'General Crop')}
             </span>
           </div>
 
           <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <Sun size={12} className="text-amber-500" /> Weather
+              <Sun size={12} className="text-amber-500" /> {t('copilot.stat_weather', 'Weather')}
             </span>
             <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
-              {farmContext.weather.available ? `${farmContext.weather.tempCelsius}°C (${farmContext.weather.condition})` : 'Telemetry Off'}
+              {farmContext.weather?.available ? `${farmContext.weather.tempCelsius}°C (${farmContext.weather.condition})` : t('copilot.telemetry_off', 'Telemetry Off')}
             </span>
           </div>
 
           <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <CloudSun size={12} className="text-blue-500" /> Soil Testing
+              <CloudSun size={12} className="text-blue-500" /> {t('copilot.stat_soil', 'Soil Testing')}
             </span>
-            <span className={`text-xs font-bold truncate mt-1 ${farmContext.soil.available ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-              {farmContext.soil.available ? `pH ${farmContext.soil.ph} • Tested` : 'Sample Pending'}
-            </span>
-          </div>
-
-          <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <ShieldAlert size={12} className="text-purple-500" /> Disease Scan
-            </span>
-            <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
-              {farmContext.disease.available ? `${farmContext.disease.recentScansCount} Logged` : 'Clean Log'}
+            <span className={`text-xs font-bold truncate mt-1 ${farmContext.soil?.available ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+              {farmContext.soil?.available ? `pH ${farmContext.soil.ph}` : t('copilot.sample_pending', 'Sample Pending')}
             </span>
           </div>
 
           <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <TrendingUp size={12} className="text-emerald-500" /> Market Index
+              <ShieldAlert size={12} className="text-purple-500" /> {t('copilot.stat_disease', 'Disease Scan')}
             </span>
             <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
-              {farmContext.market.available ? `₹${farmContext.market.avgPrice}/Qtl` : 'Agmarknet Off'}
+              {farmContext.disease?.available ? `${farmContext.disease.recentScansCount} ${t('copilot.scans_logged', 'Logged')}` : t('copilot.clean_log', 'Clean Log')}
+            </span>
+          </div>
+
+          <div className="bg-white dark:bg-dark-900 p-3.5 rounded-2xl border border-gray-100 dark:border-dark-800/40 flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
+              <TrendingUp size={12} className="text-emerald-500" /> {t('copilot.stat_market', 'Market Index')}
+            </span>
+            <span className="text-xs font-bold text-gray-800 dark:text-dark-200 truncate mt-1">
+              {farmContext.market?.available ? `₹${farmContext.market.avgPrice}/Qtl` : t('copilot.market_off', 'Agmarknet Off')}
             </span>
           </div>
         </div>
       ) : null}
 
-
-
       {/* Tabs Navigation */}
-
       <div className="flex border-b border-gray-200 dark:border-dark-800 overflow-x-auto no-scrollbar gap-1 sm:gap-2 px-1">
         <button
           onClick={() => setActiveTab('chat')}
@@ -464,7 +484,7 @@ export const FarmCopilot: React.FC = () => {
               : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-dark-400'
           }`}
         >
-          <Bot size={16} /> Live Copilot Conversation
+          <Bot size={16} /> {t('copilot.tab_chat', 'Live Copilot Conversation')}
         </button>
 
         <button
@@ -475,7 +495,7 @@ export const FarmCopilot: React.FC = () => {
               : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-dark-400'
           }`}
         >
-          <ListTodo size={16} /> Today's Farm Plan
+          <ListTodo size={16} /> {t('copilot.tab_daily', "Today's Farm Plan")}
           {dailyTasks.filter(t => !t.completed).length > 0 && (
             <span className="px-2 py-0.5 bg-brand-100 text-brand-700 text-[10px] rounded-full font-bold">
               {dailyTasks.filter(t => !t.completed).length}
@@ -491,7 +511,7 @@ export const FarmCopilot: React.FC = () => {
               : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-dark-400'
           }`}
         >
-          <Calendar size={16} /> Weekly Schedule
+          <Calendar size={16} /> {t('copilot.tab_weekly', 'Weekly Schedule')}
         </button>
 
         <button
@@ -502,7 +522,7 @@ export const FarmCopilot: React.FC = () => {
               : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-dark-400'
           }`}
         >
-          <Sparkles size={16} /> Proactive Insights
+          <Sparkles size={16} /> {t('copilot.tab_insights', 'Proactive Insights')}
           {insights.length > 0 && (
             <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] rounded-full font-bold">
               {insights.length}
@@ -513,7 +533,7 @@ export const FarmCopilot: React.FC = () => {
 
       {/* Tab 1: Live Copilot Chat Interface */}
       {activeTab === 'chat' && (
-        <div className="flex flex-col min-h-[480px] h-[calc(100vh-230px)] max-h-[760px] bg-white dark:bg-dark-900 border border-gray-100 dark:border-dark-800/30 rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm">
+        <div className="flex flex-col min-h-[420px] h-[calc(100vh-260px)] max-h-[720px] bg-white dark:bg-dark-900 border border-gray-100 dark:border-dark-800/30 rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm">
           {/* Chat Messages Log */}
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-6 bg-gray-50/50 dark:bg-dark-950/20">
             {messages.map((msg) => {
@@ -676,7 +696,7 @@ export const FarmCopilot: React.FC = () => {
                 </div>
                 <div className="px-4 py-3 bg-white dark:bg-dark-900 border border-gray-100 dark:border-dark-800 rounded-2xl flex items-center gap-2 text-xs text-gray-400">
                   <Loader2 size={14} className="animate-spin text-brand-500" />
-                  <span>Synthesizing farm telemetry & AI agronomic model...</span>
+                  <span>{t('copilot.synthesizing', 'Synthesizing farm telemetry & AI agronomic model...')}</span>
                 </div>
               </div>
             )}

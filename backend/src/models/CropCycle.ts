@@ -34,7 +34,9 @@ const CropCycleSchema = new Schema(
     },
     area: { type: Number, default: 1 },
     areaUnit: { type: String, default: 'acres' },
+    irrigationMethod: { type: String, trim: true, default: '' },
     seedSource: { type: String, trim: true },
+    targetYieldKg: { type: Number },
     notes: { type: String, trim: true },
     harvestYield: {
       quantity: { type: Number },

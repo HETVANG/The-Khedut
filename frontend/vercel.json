@@ -7,6 +7,31 @@
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), geolocation=(self), microphone=(self), payment=(self)"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://checkout.razorpay.com https://www.googletagmanager.com https://www.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https://res.cloudinary.com; connect-src 'self' https://krishimitra-ai-8ni7.onrender.com http://localhost:5000 https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://fcm.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://nominatim.openstreetmap.org; frame-src 'self' blob: https://krishimitra-ai-8ni7.onrender.com https://api.razorpay.com https://checkout.razorpay.com; form-action 'self' https://api.razorpay.com; worker-src 'self' blob:"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

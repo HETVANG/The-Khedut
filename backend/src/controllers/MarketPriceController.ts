@@ -42,6 +42,8 @@ export class MarketPriceController {
         analytics: result.analytics,
         pagination: result.pagination,
         lastUpdated: result.lastUpdated,
+        fallbackSource: result.fallbackSource,
+        dataSource: result.dataSource,
         regionSupported: true
       });
     } catch (error) {

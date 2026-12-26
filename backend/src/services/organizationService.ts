@@ -138,18 +138,62 @@ export class OrganizationService {
    * Create a new organization
    */
   static async createOrganization(userId: string, orgData: any) {
+    const allowedTypes = new Set([
+      'FPO',
+      'COOPERATIVE',
+      'AGRIBUSINESS',
+      'ENTERPRISE_FARM',
+      'ADVISORY',
+      'RESEARCH',
+      'NGO',
+      'SERVICE_PROVIDER',
+      'OTHER'
+    ]);
+
+    const trimmedName = typeof orgData?.name === 'string' ? orgData.name.trim() : '';
+    if (!trimmedName || trimmedName.length < 2) {
+      throw new Error('Organization name must be at least 2 characters long.');
+    }
+    if (trimmedName.length > 120) {
+      throw new Error('Organization name cannot exceed 120 characters.');
+    }
+
+    const orgType = typeof orgData?.type === 'string' && orgData.type.trim() ? orgData.type.trim() : 'FPO';
+    if (!allowedTypes.has(orgType)) {
+      throw new Error(`Invalid organization type: ${orgType}`);
+    }
+
+    const trimmedLegalName = typeof orgData?.legalName === 'string' && orgData.legalName.trim()
+      ? orgData.legalName.trim()
+      : trimmedName;
+    const trimmedDescription = typeof orgData?.description === 'string' ? orgData.description.trim() : '';
+    const trimmedRegion = typeof orgData?.region === 'string' ? orgData.region.trim() : '';
+
     if (mongoose.connection.readyState !== 1) {
+      // Guard rapid duplicate submission within 10 seconds in memory mode
+      const recentWindowMs = 10 * 1000;
+      for (const existing of mockOrgsMap.values()) {
+        if (
+          existing.owner === userId &&
+          existing.name.toLowerCase() === trimmedName.toLowerCase() &&
+          Date.now() - new Date(existing.createdAt).getTime() < recentWindowMs
+        ) {
+          return existing;
+        }
+      }
+
       const mockId = new mongoose.Types.ObjectId().toString();
       const mockObj = {
         id: mockId,
-        name: orgData.name,
-        legalName: orgData.legalName || orgData.name,
-        type: orgData.type || 'FPO',
+        name: trimmedName,
+        legalName: trimmedLegalName,
+        type: orgType,
+        owner: userId,
         role: 'OWNER',
-        description: orgData.description || '',
+        description: trimmedDescription,
         country: orgData.country || 'India',
         countryCode: orgData.countryCode || 'IN',
-        region: orgData.region || '',
+        region: trimmedRegion,
         timezone: orgData.timezone || 'Asia/Kolkata',
         currency: orgData.currency || 'INR',
         measurementSystem: orgData.measurementSystem || 'metric',
@@ -162,16 +206,35 @@ export class OrganizationService {
       return mockObj;
     }
 
-    const orgDoc = await Organization.create({
-      name: orgData.name,
-      legalName: orgData.legalName || orgData.name,
-      type: orgData.type || 'FPO',
+    // Prevent rapid duplicate double-submit by the same owner within 10 seconds
+    const recentDuplicate = await Organization.findOne({
       owner: userId,
-      description: orgData.description || '',
+      name: trimmedName,
+      status: { $ne: 'ARCHIVED' },
+      createdAt: { $gte: new Date(Date.now() - 10 * 1000) }
+    }).lean();
+
+    if (recentDuplicate) {
+      return {
+        id: recentDuplicate._id.toString(),
+        name: recentDuplicate.name,
+        legalName: recentDuplicate.legalName,
+        type: recentDuplicate.type,
+        role: 'OWNER',
+        owner: userId
+      };
+    }
+
+    const orgDoc = await Organization.create({
+      name: trimmedName,
+      legalName: trimmedLegalName,
+      type: orgType,
+      owner: userId,
+      description: trimmedDescription,
       logo: orgData.logo || '',
       country: orgData.country || 'India',
       countryCode: orgData.countryCode || 'IN',
-      region: orgData.region || '',
+      region: trimmedRegion,
       timezone: orgData.timezone || 'Asia/Kolkata',
       currency: orgData.currency || 'INR',
       measurementSystem: orgData.measurementSystem || 'metric',
@@ -193,6 +256,7 @@ export class OrganizationService {
       name: orgDoc.name,
       legalName: orgDoc.legalName,
       type: orgDoc.type,
+      role: 'OWNER',
       owner: userId
     };
   }

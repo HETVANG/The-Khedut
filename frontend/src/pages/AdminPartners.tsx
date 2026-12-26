@@ -160,11 +160,9 @@ export const AdminPartners: React.FC = () => {
                   <button
                     onClick={async () => {
                       try {
-                        const token = localStorage.getItem('token');
-                        await fetch(`/api/partners/${p._id}/verify`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                          body: JSON.stringify({ decision: 'VERIFIED', notes: 'Verified by system admin' })
+                        await api.post(`/partners/${p._id}/verify`, {
+                          decision: 'VERIFIED',
+                          notes: 'Verified by system admin'
                         });
                         fetchPartners();
                       } catch (err) {

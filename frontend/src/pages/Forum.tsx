@@ -47,7 +47,7 @@ export const Forum: React.FC = () => {
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !content) {
-      setError(t('forum.title_content_req') || 'Title and content are required.');
+      setError(t('forum.title_content_req', 'Title and content are required.'));
       return;
     }
 
@@ -206,7 +206,7 @@ export const Forum: React.FC = () => {
   };
 
   const handleDeleteComment = async (commentId: string) => {
-    if (!window.confirm(t('common.confirm') || 'Are you sure you want to delete this comment?')) return;
+    if (!window.confirm(t('common.confirm', 'Are you sure you want to delete this comment?'))) return;
 
     try {
       const res = await api.delete(`/community/comments/${commentId}`);

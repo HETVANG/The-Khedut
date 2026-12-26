@@ -18,6 +18,7 @@ export interface IReport extends Document {
   fileSize?: number;
   scanId?: Types.ObjectId;
   downloadCount: number;
+  downloadedAt?: Date;
   lastDownloadedAt?: Date;
   summary?: string;
   metadata?: Record<string, any>;

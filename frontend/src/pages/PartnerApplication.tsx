@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Building2, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Building2, ArrowRight, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { api, extractApiError } from '../services/api';
 
 export const PartnerApplication: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -19,51 +20,48 @@ export const PartnerApplication: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const submitLockRef = useRef(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || submitting) return;
+
     if (!formData.organizationName.trim()) {
       setError('Organization name is required.');
       return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     setError('');
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/partners/apply', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          organizationName: formData.organizationName,
-          legalName: formData.legalName,
-          partnerType: formData.partnerType,
-          description: formData.description,
-          website: formData.website,
-          regions: formData.regions.split(',').map(r => r.trim()).filter(Boolean),
-          capabilities: formData.capabilities,
-          contactInformation: {
-            email: formData.contactEmail,
-            phone: formData.contactPhone,
-            contactPerson: formData.contactPerson
-          }
-        })
+      const res = await api.post('/partners/apply', {
+        organizationName: formData.organizationName.trim(),
+        legalName: formData.legalName.trim(),
+        partnerType: formData.partnerType,
+        description: formData.description.trim(),
+        website: formData.website.trim(),
+        regions: formData.regions.split(',').map(r => r.trim()).filter(Boolean),
+        capabilities: formData.capabilities,
+        contactInformation: {
+          email: formData.contactEmail.trim(),
+          phone: formData.contactPhone.trim(),
+          contactPerson: formData.contactPerson.trim()
+        }
       });
-      const data = await res.json();
+      const data = res?.data;
 
-      if (data.success) {
+      if (data?.success) {
         setSubmitted(true);
       } else {
-        setError(data.message || 'Application submission failed.');
+        setError(data?.message || data?.error || 'Application submission failed.');
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+      setError(extractApiError(err, 'Application submission failed.'));
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };

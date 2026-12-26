@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Enterprise API for KrishiMitra AI Agricultural Platform",
   "main": "dist/server.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc && node -e \"require('fs').cpSync('src/assets', 'dist/assets', {recursive: true})\"",
@@ -10,8 +13,9 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
-    "axios": "^1.7.2",
+    "axios": "^1.23.0",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.10.0",
     "cors": "^2.8.5",
@@ -22,9 +26,10 @@
     "form-data": "^4.0.6",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.4.1",
+    "mongoose": "^9.13.6",
     "multer": "^1.4.5-lts.1",
     "node-cron": "^4.6.0",
+    "nodemailer": "^11.2.0",
     "pdfkit": "^0.15.0",
     "qrcode": "^1.5.4",
     "razorpay": "^2.9.8"

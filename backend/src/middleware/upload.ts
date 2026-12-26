@@ -28,6 +28,14 @@ export function isAllowedImageSignature(buffer: Buffer): boolean {
     return true;
   }
 
+  // HEIC / HEIF ISO Base Media: 'ftyp' at bytes 4..7 with compatible major brand
+  if (buffer.toString('ascii', 4, 8) === 'ftyp') {
+    const brand = buffer.toString('ascii', 8, 12).toLowerCase();
+    if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heif'].includes(brand)) {
+      return true;
+    }
+  }
+
   return false;
 }
 
@@ -68,12 +76,12 @@ export const validateImageSignature = (req: Request, res: Response, next: NextFu
 };
 
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'image/heic', 'image/heif'];
   
-  if (allowedTypes.includes(file.mimetype)) {
+  if (allowedTypes.includes(file.mimetype.toLowerCase())) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, JPG, and WEBP image uploads are allowed.') as any, false);
+    cb(new Error('Invalid file type. Only JPEG, PNG, JPG, WEBP, and HEIC image uploads are allowed.') as any, false);
   }
 };
 
@@ -81,7 +89,7 @@ export const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
+    fileSize: 10 * 1024 * 1024, // 10MB limit (aligned with DiseaseDetection & DiseaseAnalysisService)
   },
 });
 

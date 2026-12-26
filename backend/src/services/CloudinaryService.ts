@@ -64,14 +64,112 @@ export class CloudinaryService {
   }
 
   /**
+   * Uploads a disease scan image buffer to Cloudinary or local scan cache (never a fake stock photo)
+   */
+  static async uploadScanImage(
+    buffer: Buffer,
+    mimetype: string
+  ): Promise<{ url: string; publicId: string; storageType: 'cloudinary' | 'local' }> {
+    this.validateFilePayload(buffer, mimetype, 'IMAGE');
+
+    const saveLocally = () => {
+      const localDir = path.resolve(process.cwd(), 'uploads/scans');
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+      const extMap: Record<string, string> = {
+        'image/jpeg': 'jpg',
+        'image/jpg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/heic': 'heic'
+      };
+      const ext = extMap[mimetype.toLowerCase()] || 'jpg';
+      const cleanFileName = `scan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      fs.writeFileSync(path.join(localDir, cleanFileName), buffer);
+      return {
+        url: `/api/diseases/storage/${cleanFileName}`,
+        publicId: `local_scan_${cleanFileName}`,
+        storageType: 'local' as const
+      };
+    };
+
+    if (!isCloudinaryConfigured) {
+      return saveLocally();
+    }
+
+    return new Promise((resolve) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        { folder: 'krishimitra-scans' },
+        (error, result) => {
+          if (error || !result) {
+            console.warn('[Cloudinary Scan Upload] Falling back to local scan cache:', error?.message);
+            try {
+              return resolve(saveLocally());
+            } catch {
+              return resolve({ url: '', publicId: '', storageType: 'local' });
+            }
+          }
+          return resolve({
+            url: result.secure_url,
+            publicId: result.public_id,
+            storageType: 'cloudinary'
+          });
+        }
+      );
+
+      uploadStream.end(buffer);
+    });
+  }
+
+  /**
+   * Safely deletes an uploaded image asset from local scan storage or Cloudinary
+   */
+  static async deleteImageAsset(imageUri?: string, publicId?: string): Promise<{ deleted: boolean; warning?: string }> {
+    try {
+      if (imageUri && imageUri.startsWith('/api/diseases/storage/')) {
+        const rawName = path.basename(imageUri);
+        if (/^[a-zA-Z0-9._-]+$/.test(rawName)) {
+          const targetPath = path.resolve(process.cwd(), 'uploads/scans', rawName);
+          if (fs.existsSync(targetPath)) {
+            fs.unlinkSync(targetPath);
+          }
+        }
+        return { deleted: true };
+      }
+
+      if (publicId && publicId.startsWith('local_scan_')) {
+        const rawName = path.basename(publicId.replace(/^local_scan_/, ''));
+        if (/^[a-zA-Z0-9._-]+$/.test(rawName)) {
+          const targetPath = path.resolve(process.cwd(), 'uploads/scans', rawName);
+          if (fs.existsSync(targetPath)) {
+            fs.unlinkSync(targetPath);
+          }
+        }
+        return { deleted: true };
+      }
+
+      if (isCloudinaryConfigured && publicId) {
+        await cloudinary.uploader.destroy(publicId);
+        return { deleted: true };
+      }
+
+      return { deleted: false };
+    } catch (err: any) {
+      console.warn('[Cloudinary Service] Asset cleanup warning:', err?.message || err);
+      return { deleted: false, warning: err?.message || 'Cleanup failed' };
+    }
+  }
+
+  /**
    * Uploads an image buffer directly to Cloudinary and returns the secure URL
    */
   static async uploadImageBuffer(buffer: Buffer, mimetype: string): Promise<string> {
     this.validateFilePayload(buffer, mimetype, 'IMAGE');
 
     if (!isCloudinaryConfigured) {
-      console.warn('[Cloudinary Service] Cloudinary not configured. Returning local placeholder URL.');
-      return 'https://images.unsplash.com/photo-1598902108854-10e335adac99?w=600';
+      const saved = await this.uploadScanImage(buffer, mimetype);
+      return saved.url;
     }
 
     return new Promise((resolve, reject) => {

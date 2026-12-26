@@ -19,7 +19,7 @@ const languageLoaders: Record<string, () => Promise<{ default: any }>> = {
   as: () => import('./locales/as.json'),
 };
 
-const savedLang = localStorage.getItem('km-lang') || 'en';
+const savedLang = (typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('km-lang') : null) || 'en';
 
 i18n
   .use(initReactI18next)
@@ -29,6 +29,10 @@ i18n
     },
     lng: savedLang,
     fallbackLng: 'en',
+    parseMissingKeyHandler: (key: string) => {
+      const last = key.split('.').pop() || key;
+      return last.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    },
     interpolation: {
       escapeValue: false // React handles escaping natively
     }

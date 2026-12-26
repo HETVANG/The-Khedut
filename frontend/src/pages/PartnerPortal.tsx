@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Users, TrendingUp, Link as LinkIcon, Copy, Plus, ShieldCheck, Check } from 'lucide-react';
-import { getProductionAppUrl } from '../services/api';
+import { Building2, Copy, Plus, ShieldCheck, Check } from 'lucide-react';
+import { api, getProductionAppUrl } from '../services/api';
 
 export const PartnerPortal: React.FC = () => {
   const [partner, setPartner] = useState<any>(null);
@@ -20,23 +20,18 @@ export const PartnerPortal: React.FC = () => {
   const loadPartnerData = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
-
-      const headers = { Authorization: `Bearer ${token}` };
-
-      const profileRes = await fetch('/api/partners/me', { headers }).then(r => r.json());
-      if (profileRes.success && profileRes.data) {
+      const profileRes = (await api.get('/partners/me')).data;
+      if (profileRes?.success && profileRes.data) {
         const p = profileRes.data;
         setPartner(p);
 
         const [analyticsRes, programsRes] = await Promise.all([
-          fetch(`/api/partners/${p._id || p.id}/analytics`, { headers }).then(r => r.json()),
-          fetch(`/api/partners/${p._id || p.id}/programs`, { headers }).then(r => r.json())
+          api.get(`/partners/${p._id || p.id}/analytics`).then(r => r.data),
+          api.get(`/partners/${p._id || p.id}/programs`).then(r => r.data)
         ]);
 
-        if (analyticsRes.success) setAnalytics(analyticsRes.data);
-        if (programsRes.success) setPrograms(programsRes.data);
+        if (analyticsRes?.success) setAnalytics(analyticsRes.data);
+        if (programsRes?.success) setPrograms(programsRes.data);
       }
     } catch (err) {
       console.error('Error loading partner workspace:', err);
@@ -55,18 +50,12 @@ export const PartnerPortal: React.FC = () => {
   const handleCreateProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/partners/${partner._id || partner.id}/programs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          name: programData.name,
-          description: programData.description,
-          targetRegions: programData.regions.split(',').map(r => r.trim())
-        })
+      const res = await api.post(`/partners/${partner._id || partner.id}/programs`, {
+        name: programData.name,
+        description: programData.description,
+        targetRegions: programData.regions.split(',').map(r => r.trim()).filter(Boolean)
       });
-      const data = await res.json();
-      if (data.success) {
+      if (res.data?.success) {
         setProgramModalOpen(false);
         setProgramData({ name: '', description: '', regions: 'Maharashtra' });
         loadPartnerData();

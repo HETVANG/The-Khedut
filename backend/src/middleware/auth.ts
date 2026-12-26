@@ -41,6 +41,10 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       return res.status(403).json({ message: 'Account is blocked. Please contact support.' });
     }
 
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      return res.status(401).json({ message: 'Session invalidated after password reset. Please sign in again.' });
+    }
+
     req.user = user;
     next();
   } catch (error) {
@@ -87,7 +91,7 @@ export const optionalAuthenticate = async (req: AuthRequest, res: Response, next
 
     const user = await User.findById(decoded.id).select('-password');
 
-    if (user && !user.isBlocked) {
+    if (user && !user.isBlocked && (decoded.tokenVersion ?? 0) === (user.tokenVersion ?? 0)) {
       req.user = user;
     }
     next();

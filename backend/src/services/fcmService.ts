@@ -4,7 +4,10 @@ import { initializeApp, cert, applicationDefault, getApps, App } from 'firebase-
 import { getMessaging, MulticastMessage, SendResponse } from 'firebase-admin/messaging';
 import { DeviceToken } from '../models/DeviceToken';
 
+export const OFFICIAL_FIREBASE_PROJECT_ID = 'the-khedut-809ac';
 let firebaseApp: App | null = null;
+let detectedCredentialSource: string = 'none';
+let detectedProjectId: string = OFFICIAL_FIREBASE_PROJECT_ID;
 
 /**
  * Initializes the Firebase Admin SDK securely using environment variables or a service account key file.
@@ -41,6 +44,7 @@ function initFirebaseAdmin(): boolean {
         firebaseApp = initializeApp({
           credential: applicationDefault(),
         });
+        detectedCredentialSource = 'GOOGLE_APPLICATION_CREDENTIALS';
         console.log('[FCM] Firebase Admin SDK initialized successfully via Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS)');
         return true;
       } else {
@@ -55,6 +59,7 @@ function initFirebaseAdmin(): boolean {
       firebaseApp = initializeApp({
         credential: applicationDefault(),
       });
+      detectedCredentialSource = 'RENDER_SECRET_FILE';
       console.log(`[FCM] Firebase Admin SDK initialized successfully from Render Secret File: ${detectedRenderSecret}`);
       return true;
     }
@@ -70,6 +75,7 @@ function initFirebaseAdmin(): boolean {
         firebaseApp = initializeApp({
           credential: applicationDefault(),
         });
+        detectedCredentialSource = 'FIREBASE_SERVICE_ACCOUNT_KEY_PATH';
         console.log('[FCM] Firebase Admin SDK initialized successfully via FIREBASE_SERVICE_ACCOUNT_KEY path using Application Default Credentials');
         return true;
       } else {
@@ -79,23 +85,34 @@ function initFirebaseAdmin(): boolean {
           firebaseApp = initializeApp({
             credential: applicationDefault(),
           });
+          detectedCredentialSource = 'FIREBASE_SERVICE_ACCOUNT_KEY_PATH';
           console.log('[FCM] Firebase Admin SDK initialized successfully via resolved FIREBASE_SERVICE_ACCOUNT_KEY path');
           return true;
+        } else {
+          console.warn('[FCM] Notice: Configured FIREBASE_SERVICE_ACCOUNT_KEY file path was not found on disk. Falling back to remaining credential providers.');
         }
       }
 
       if (parsedCred) {
-        firebaseApp = initializeApp({
-          credential: cert(parsedCred),
-        });
-        console.log('[FCM] Firebase Admin SDK initialized successfully via inline FIREBASE_SERVICE_ACCOUNT_KEY JSON');
-        return true;
+        if (!parsedCred.project_id || !parsedCred.client_email || !parsedCred.private_key) {
+          console.warn('[FCM] Notice: Inline FIREBASE_SERVICE_ACCOUNT_KEY JSON is missing required service-account fields.');
+        } else {
+          detectedProjectId = parsedCred.project_id;
+          detectedCredentialSource = 'FIREBASE_SERVICE_ACCOUNT_KEY_JSON';
+          firebaseApp = initializeApp({
+            credential: cert(parsedCred),
+          });
+          console.log('[FCM] Firebase Admin SDK initialized successfully via inline FIREBASE_SERVICE_ACCOUNT_KEY JSON');
+          return true;
+        }
       }
     }
 
     // 4. Individual environment variables (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY)
     if (projectId && clientEmail && privateKey) {
       const formattedKey = privateKey.replace(/\\n/g, '\n');
+      detectedProjectId = projectId;
+      detectedCredentialSource = 'DISCRETE_ENV';
       firebaseApp = initializeApp({
         credential: cert({
           projectId,
@@ -107,12 +124,18 @@ function initFirebaseAdmin(): boolean {
       return true;
     }
 
-    // 5. Default application credentials fallback in production (e.g. Cloud Run / GCP runtime)
-    if (process.env.NODE_ENV === 'production') {
+    // 5. Default application credentials fallback only when running on GCP runtime (Cloud Run / GCE)
+    const isGcpRuntime = Boolean(
+      process.env.K_SERVICE ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      process.env.GCE_METADATA_HOST
+    );
+    if (process.env.NODE_ENV === 'production' && isGcpRuntime) {
       try {
         firebaseApp = initializeApp({
           credential: applicationDefault(),
         });
+        detectedCredentialSource = 'GCP_ADC';
         console.log('[FCM] Firebase Admin SDK initialized with standard applicationDefault credentials');
         return true;
       } catch {
@@ -143,6 +166,31 @@ export class FCMService {
     return initFirebaseAdmin();
   }
 
+  static getConfigurationStatus(): {
+    configured: boolean;
+    expectedProjectId: string;
+    projectId: string;
+    credentialSource: string;
+    projectMismatch: boolean;
+  } {
+    const configured = this.isConfigured();
+    const effectiveProjectId =
+      process.env.FIREBASE_PROJECT_ID?.trim() ||
+      process.env.FIREBASE_PROJECT?.trim() ||
+      detectedProjectId;
+    return {
+      configured,
+      expectedProjectId: OFFICIAL_FIREBASE_PROJECT_ID,
+      projectId: effectiveProjectId,
+      credentialSource: configured ? detectedCredentialSource : 'none',
+      projectMismatch: Boolean(
+        configured &&
+        effectiveProjectId &&
+        effectiveProjectId !== OFFICIAL_FIREBASE_PROJECT_ID
+      )
+    };
+  }
+
   /**
    * Send push notification to all active registered devices of a given user
    */
@@ -155,7 +203,7 @@ export class FCMService {
     }
 
     try {
-      const devices = await DeviceToken.find({ user: userId, isActive: true }).lean();
+      const devices = await DeviceToken.find({ user: userId as any, isActive: true }).lean();
       if (!devices || devices.length === 0) {
         return { success: true, delivered: 0, total: 0, reason: 'NO_ACTIVE_DEVICES' };
       }

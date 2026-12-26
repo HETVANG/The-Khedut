@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { Building2, Check, ArrowRight, Shield, Globe } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Building2, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { api, extractApiError } from '../services/api';
 
 export const OrganizationOnboarding: React.FC = () => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: '',
     legalName: '',
@@ -17,38 +20,52 @@ export const OrganizationOnboarding: React.FC = () => {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const submitLockRef = useRef(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      setError('Organization name is required.');
+    if (submitLockRef.current || submitting) return;
+
+    const trimmedName = formData.name.trim();
+    if (!trimmedName || trimmedName.length < 2) {
+      setError(t('organizations.error_name_required', 'Organization name is required (at least 2 characters).'));
       return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     setError('');
 
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/organizations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(formData)
-      });
-      const data = await res.json();
+      const payload = {
+        ...formData,
+        name: trimmedName,
+        legalName: formData.legalName.trim() || undefined,
+        description: formData.description.trim(),
+        region: formData.region.trim()
+      };
 
-      if (data.success) {
-        navigate(`/organizations/${data.data.id}`);
+      const res = await api.post('/organizations', payload);
+      const data = res?.data;
+
+      if (!data || typeof data !== 'object') {
+        setError(t('organizations.error_invalid_response', 'Invalid response received from server while creating organization.'));
+        return;
+      }
+
+      const createdOrg = data.data || data;
+      const orgId = createdOrg?.id || createdOrg?._id;
+
+      if (data.success && orgId) {
+        navigate(`/organizations/${orgId}`);
       } else {
-        setError(data.error || 'Failed to create organization.');
+        setError(data.error || data.message || t('organizations.error_create_failed', 'Failed to create organization.'));
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred.');
+      setError(extractApiError(err, t('organizations.error_create_failed', 'Failed to create organization.')));
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };
@@ -61,9 +78,11 @@ export const OrganizationOnboarding: React.FC = () => {
             <Building2 className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-gray-900 dark:text-dark-50">Create New Organization</h1>
+            <h1 className="text-xl font-extrabold text-gray-900 dark:text-dark-50">
+              {t('organizations.create_title', 'Create New Organization')}
+            </h1>
             <p className="text-xs text-gray-500">
-              Set up a multi-farm workspace for your FPO, cooperative, or agribusiness.
+              {t('organizations.create_subtitle', 'Set up a multi-farm workspace for your FPO, cooperative, or agribusiness.')}
             </p>
           </div>
         </div>
@@ -77,7 +96,7 @@ export const OrganizationOnboarding: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 dark:text-dark-200 mb-1">
-              Organization Name *
+              {t('organizations.org_name', 'Organization Name *')}
             </label>
             <input
               type="text"
@@ -92,7 +111,7 @@ export const OrganizationOnboarding: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 dark:text-dark-200 mb-1">
-                Legal Entity Name (Optional)
+                {t('organizations.legal_name', 'Legal Entity Name (Optional)')}
               </label>
               <input
                 type="text"
@@ -105,7 +124,7 @@ export const OrganizationOnboarding: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold text-gray-700 dark:text-dark-200 mb-1">
-                Organization Type
+                {t('organizations.fpo_type', 'Organization Type')}
               </label>
               <select
                 value={formData.type}
@@ -181,14 +200,14 @@ export const OrganizationOnboarding: React.FC = () => {
               onClick={() => navigate('/organizations')}
               className="px-5 py-2.5 text-xs font-bold text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-dark-100 transition-colors"
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="flex items-center gap-2 px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl shadow-md transition-all disabled:opacity-50"
             >
-              {submitting ? 'Creating...' : 'Initialize Organization'}
+              {submitting ? t('organizations.initializing', 'Creating...') : t('organizations.initialize_btn', 'Initialize Organization')}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

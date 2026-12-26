@@ -14,6 +14,7 @@ import app from './app';
 import { connectDB } from './config/db';
 import { marketSyncService } from './services/MarketSyncService';
 import { EnvValidator } from './config/envValidator';
+import { DiseaseIntelligenceService } from './services/disease/diseaseIntelligenceService';
 
 const PORT = process.env.PORT || 5000;
 
@@ -36,6 +37,18 @@ const startServer = async () => {
       });
     } catch (syncErr) {
       console.warn('[Server] Market sync initialization failed. The app will continue running.', syncErr);
+    }
+
+    // Periodic 7-day retention cleanup for expired disease scans and orphaned images
+    const runScanRetentionSweep = () => {
+      DiseaseIntelligenceService.cleanupExpiredScans().catch(err => {
+        console.warn('[Server] Disease scan retention cleanup warning:', err);
+      });
+    };
+    runScanRetentionSweep();
+    const scanRetentionTimer = setInterval(runScanRetentionSweep, 6 * 60 * 60 * 1000);
+    if (typeof scanRetentionTimer.unref === 'function') {
+      scanRetentionTimer.unref();
     }
 
     process.on('SIGTERM', () => {

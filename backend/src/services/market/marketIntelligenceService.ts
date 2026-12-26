@@ -30,6 +30,22 @@ export interface MarketIntelligencePayload {
     sellingConsiderations: string[];
     disclaimer: string;
   };
+  dataSource?: {
+    providerName: string;
+    providerUrl: string;
+    isCached: boolean;
+    isStale: boolean;
+    reportedAt: string | null;
+    lastUpdatedAt: string | null;
+    commodity: string;
+    state: string;
+    district: string;
+    mandi: string;
+    modalPrice: number | null;
+    minPrice: number | null;
+    maxPrice: number | null;
+    unit: string;
+  };
   isWatchlisted?: boolean;
 }
 
@@ -142,6 +158,22 @@ export class MarketIntelligenceService {
       trend30d,
       regionalComparison,
       advisory,
+      dataSource: {
+        providerName: pricesResult.dataSource?.providerName || 'Government of India — Agmarknet / eNAM Portal',
+        providerUrl: pricesResult.dataSource?.providerUrl || 'https://agmarknet.gov.in/',
+        isCached: Boolean(pricesResult.dataSource?.isCached),
+        isStale: Boolean(pricesResult.dataSource?.isStale),
+        reportedAt: primaryRecord.arrivalDate || pricesResult.dataSource?.reportedAt || null,
+        lastUpdatedAt: pricesResult.lastUpdated ? new Date(pricesResult.lastUpdated).toISOString() : null,
+        commodity: primaryRecord.commodity,
+        state: primaryRecord.state,
+        district: primaryRecord.district,
+        mandi: primaryRecord.market,
+        modalPrice: primaryRecord.modalPrice,
+        minPrice: primaryRecord.minPrice,
+        maxPrice: primaryRecord.maxPrice,
+        unit: primaryRecord.unit || 'Qtl'
+      },
       isWatchlisted
     };
   }

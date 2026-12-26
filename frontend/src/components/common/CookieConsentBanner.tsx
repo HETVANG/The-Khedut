@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Cookie, Sliders, Check, Shield } from 'lucide-react';
 import { getStoredCookieConsent, saveCookieConsent } from '../../utils/cookieConsent';
 import { CookieSettingsModal } from './CookieSettingsModal';
 
 export const CookieConsentBanner: React.FC = () => {
+  const { pathname } = useLocation();
+  const isSplitAuthRoute = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
   const [isVisible, setIsVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -46,7 +48,9 @@ export const CookieConsentBanner: React.FC = () => {
         <aside
           role="region"
           aria-label="Cookie and Privacy Consent Banner"
-          className="fixed bottom-3 left-3 right-3 sm:left-6 sm:right-6 md:left-auto md:right-8 md:max-w-xl z-[90] p-4 sm:p-5 bg-white dark:bg-dark-900 rounded-3xl border border-slate-200/90 dark:border-dark-800 shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom duration-300 text-left"
+          className={`fixed bottom-3 left-3 right-3 sm:left-6 sm:right-6 md:max-w-lg z-[90] p-4 sm:p-5 bg-white dark:bg-dark-900 rounded-3xl border border-slate-200/90 dark:border-dark-800 shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom duration-300 text-left ${
+            isSplitAuthRoute ? 'lg:left-6 lg:right-auto' : 'md:left-auto md:right-8'
+          }`}
         >
           <div className="flex items-start gap-3">
             <div className="p-2.5 rounded-2xl bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 shrink-0">

@@ -47,19 +47,19 @@ export const Login: React.FC = () => {
       : cleanDigits.replace(/^0+/, '');
 
     if (!normalizedPhone) {
-      setError(t('auth.mobile_required') || 'Please enter your mobile number.');
+      setError(t('auth.mobile_required', 'Please enter your mobile number.'));
       return;
     }
 
     // Indian mobile number validation (10 digits starting with 6, 7, 8, or 9)
     const indianMobileRegex = /^[6-9]\d{9}$/;
     if (!indianMobileRegex.test(normalizedPhone)) {
-      setError(t('auth.invalid_mobile') || 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).');
+      setError(t('auth.invalid_mobile', 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).'));
       return;
     }
 
     if (!password) {
-      setError(t('auth.password_required') || 'Please enter your password.');
+      setError(t('auth.password_required', 'Please enter your password.'));
       return;
     }
 
@@ -109,7 +109,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-dark-950 safe-area-pt safe-area-pb">
+    <main id="main-content" className="flex min-h-screen bg-gray-50 dark:bg-dark-950 safe-area-pt safe-area-pb">
       {/* Visual Banner on Left (Desktop & Tablets ≥ 1024px) */}
       <div 
         className="hidden lg:flex lg:w-1/2 bg-cover bg-center relative" 
@@ -131,7 +131,7 @@ export const Login: React.FC = () => {
       </div>
 
       {/* Form Area on Right (All Viewports) */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 pb-48 sm:p-6 sm:pb-48 lg:p-8 lg:pb-8">
         <div className="w-full max-w-md bg-white dark:bg-dark-900 rounded-3xl shadow-xl p-6 sm:p-8 border border-slate-200/80 dark:border-dark-800/50 my-auto">
           
           {/* 1-3. Official Branding Block */}
@@ -223,9 +223,17 @@ export const Login: React.FC = () => {
 
             {/* Password Field */}
             <div>
-              <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1.5">
-                {t('auth.password') || 'Password'}
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider">
+                  {t('auth.password') || 'Password'}
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline focus:outline-none focus:underline"
+                >
+                  {t('auth.forgot_password') || 'Forgot Password?'}
+                </Link>
+              </div>
               <div className="flex h-12 w-full items-center rounded-xl border border-gray-200 bg-white/70 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
                 <div className="flex h-10 w-7 shrink-0 items-center justify-center text-gray-400 dark:text-dark-500">
                   <Lock size={15} />
@@ -282,7 +290,7 @@ export const Login: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

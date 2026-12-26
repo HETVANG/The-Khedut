@@ -40,7 +40,22 @@ class MarketPriceService {
     const cacheKey = `prices:${(query.crop || 'Wheat').trim().toLowerCase()}:${canonicalState.toLowerCase()}:${(query.district || '').trim().toLowerCase()}:${query.page || 1}:${query.limit || 20}:${query.date || ''}:${allowNational ? 'nat' : 'loc'}`;
     const cachedResult = this.getCached<any>(cacheKey);
     if (cachedResult) {
-      return cachedResult;
+      const ds = cachedResult.dataSource;
+      const refTimestamp = ds?.lastUpdatedAt || cachedResult.lastUpdated;
+      const ageHours = refTimestamp ? (Date.now() - new Date(refTimestamp).getTime()) / (1000 * 60 * 60) : null;
+      return {
+        ...cachedResult,
+        dataSource: ds
+          ? {
+              ...ds,
+              isCached: true,
+              servedFrom: 'memory_cache',
+              cachedAt: new Date().toISOString(),
+              isStale: ageHours === null ? (cachedResult.prices?.length === 0) : ageHours > 24,
+              ageHours: ageHours !== null ? Math.round(ageHours * 10) / 10 : null
+            }
+          : undefined
+      };
     }
 
     const page = Math.max(1, Number(query.page) || 1);
@@ -121,13 +136,43 @@ class MarketPriceService {
 
     const analytics = this.buildAnalytics(prices, latestHistory[0]);
     const lastUpdated = await MarketPrice.findOne(filter).sort({ lastUpdated: -1 }).lean();
+    const lastUpdatedAt = lastUpdated?.lastUpdated ? new Date(lastUpdated.lastUpdated).toISOString() : null;
+    const primary = enrichedPrices[0] || null;
+    const reportedDateRaw = primary?.date || primary?.lastUpdated || lastUpdated?.lastUpdated || null;
+    const ageHours = reportedDateRaw ? (Date.now() - new Date(reportedDateRaw).getTime()) / (1000 * 60 * 60) : null;
+    const isStale = ageHours === null ? enrichedPrices.length === 0 : ageHours > 24;
 
     const result = {
       prices: enrichedPrices,
       analytics,
       pagination: getPaginationMeta(page, limit, total),
       lastUpdated: lastUpdated?.lastUpdated || null,
-      fallbackSource
+      fallbackSource,
+      dataSource: {
+        providerName: 'Government of India — Agmarknet / eNAM Portal',
+        providerUrl: 'https://agmarknet.gov.in/',
+        sourceType: primary?.source === 'manual' ? 'manual_entry' : 'official_agmarknet_sync',
+        isOfficialSource: primary?.source !== 'manual',
+        isCached: false,
+        servedFrom: 'mongodb_synced_store',
+        isStale,
+        ageHours: ageHours !== null ? Math.round(ageHours * 10) / 10 : null,
+        reportedAt: primary?.arrivalDate || (reportedDateRaw ? new Date(reportedDateRaw).toISOString() : null),
+        lastUpdatedAt,
+        fallbackScope: fallbackSource,
+        primaryRecord: primary
+          ? {
+              commodity: primary.displayName || primary.crop,
+              state: primary.state,
+              district: primary.district,
+              mandi: primary.market || primary.mandiName,
+              modalPrice: primary.modalPrice ?? primary.avgPrice ?? null,
+              minPrice: primary.minPrice ?? null,
+              maxPrice: primary.maxPrice ?? null,
+              unit: primary.unit || 'Qtl'
+            }
+          : null
+      }
     };
 
     this.setCache(cacheKey, result);

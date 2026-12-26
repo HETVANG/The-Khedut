@@ -8,15 +8,15 @@ export const NotFound: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-dark-950 px-4 sm:px-6 py-12 text-center safe-area-pt">
+    <main id="main-content" className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-dark-950 px-4 sm:px-6 py-12 text-center safe-area-pt">
       <div className="max-w-md w-full bg-white dark:bg-dark-900 border border-gray-150 dark:border-dark-800 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6">
         <div className="w-16 h-16 bg-red-50 dark:bg-red-955/20 text-red-500 rounded-full flex items-center justify-center mx-auto shadow-sm">
           <AlertTriangle size={32} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-dark-50">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-dark-50">
             {t('common.not_found_title', '404 - Page Not Found')}
-          </h2>
+          </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-dark-400 leading-relaxed">
             {t('common.not_found_desc', 'The agronomic page or resource you are trying to visit does not exist or has been shifted. Return to the farm dashboard or go back to your previous action.')}
           </p>
@@ -39,6 +39,6 @@ export const NotFound: React.FC = () => {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 };

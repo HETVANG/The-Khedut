@@ -1,9 +1,43 @@
 import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User';
+import { PasswordResetOtp } from '../models/PasswordResetOtp';
 import { LoginHistory } from '../models/LoginHistory';
 import { AuthRequest } from '../middleware/auth';
 import { ReferralService } from '../services/growth/referralService';
+import { SmsService } from '../services/SmsService';
+
+const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
+const OTP_EXPIRY_MS = 5 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const RESET_SESSION_EXPIRY_MS = 5 * 60 * 1000;
+
+// Keyed by SHA-256 of normalized phone so unregistered & registered numbers share identical cooldown behavior
+const otpCooldownTracker = new Map<string, number>();
+
+const normalizeIndianMobileInput = (raw: unknown): string | null => {
+  if (!raw) return null;
+  const digits = String(raw).replace(/\D/g, '');
+  const tenDigits = digits.length >= 10 ? digits.slice(-10) : digits;
+  return INDIAN_MOBILE_REGEX.test(tenDigits) ? tenDigits : null;
+};
+
+const findActiveUserByMobile = async (tenDigits: string) => {
+  const variants = Array.from(
+    new Set([tenDigits, `+91${tenDigits}`, `+91 ${tenDigits}`, `0${tenDigits}`, `91${tenDigits}`])
+  );
+  let users = await User.find({ phone: { $in: variants } }).sort({ lastLogin: -1, updatedAt: -1, createdAt: -1 });
+  if (!users || users.length === 0) {
+    users = await User.find({ phone: new RegExp(`${tenDigits}$`) }).sort({
+      lastLogin: -1,
+      updatedAt: -1,
+      createdAt: -1
+    });
+  }
+  return users.find(u => !u.isBlocked && !u.deletionRequested) || null;
+};
 
 const parseUserAgent = (userAgentStr: string = '') => {
   const ua = userAgentStr.toLowerCase();
@@ -25,13 +59,13 @@ const parseUserAgent = (userAgentStr: string = '') => {
   return { browser, device };
 };
 
-const generateToken = (userId: string): string => {
+const generateToken = (userId: string, tokenVersion: number = 0): string => {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error('FATAL SECURITY ERROR: JWT_SECRET environment variable is missing.');
   }
   return jwt.sign(
-    { id: userId },
+    { id: userId, tokenVersion },
     secret,
     { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any, algorithm: 'HS256' }
   );
@@ -61,7 +95,7 @@ const mapUserPayload = (user: any) => {
 export class AuthController {
   static async register(req: Request, res: Response, next: NextFunction) {
     try {
-      const { name, email, password, phone, mobile, settings, farmLocation, expertProfile, referralCode } = req.body;
+      const { name, email, password, confirmPassword, phone, mobile, settings, farmLocation, expertProfile, referralCode } = req.body;
       const normalizedEmail = email && typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : undefined;
       const safeRole = (req.body.role === 'farmer' || req.body.role === 'expert') ? req.body.role : 'user';
 
@@ -69,6 +103,14 @@ export class AuthController {
         return res.status(400).json({
           success: false,
           message: 'Password must be at least 6 characters long'
+        });
+      }
+
+      if (confirmPassword !== undefined && confirmPassword !== password) {
+        return res.status(400).json({
+          success: false,
+          code: 'PASSWORD_MISMATCH',
+          message: 'Password and confirmation password do not match'
         });
       }
 
@@ -193,7 +235,7 @@ export class AuthController {
         ipAddress
       });
 
-      const token = generateToken(user._id.toString());
+      const token = generateToken(user._id.toString(), user.tokenVersion ?? 0);
 
       return res.status(201).json({
         success: true,
@@ -344,7 +386,7 @@ export class AuthController {
 
       await Promise.all([updatePromise, historyPromise]);
 
-      const token = generateToken(user._id.toString());
+      const token = generateToken(user._id.toString(), user.tokenVersion ?? 0);
 
       return res.json({
         success: true,
@@ -470,6 +512,364 @@ export class AuthController {
       return res.json({
         success: true,
         message: 'You have been successfully unsubscribed from promotional marketing communications. Essential transactional notifications (such as OTPs, security alerts, and payment receipts) will remain active to safeguard your account.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/auth/forgot-password/request-otp
+   * Mobile-only OTP password recovery: prevents enumeration, stores salted SHA-256 OTP hash (5-min expiry, 60s cooldown).
+   */
+  static async requestPasswordResetOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const rawPhone = req.body?.phone ?? req.body?.mobile ?? req.body?.phoneNumber;
+      const tenDigits = normalizeIndianMobileInput(rawPhone);
+      if (!tenDigits) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_MOBILE',
+          message: 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).'
+        });
+      }
+
+      const smsStatus = SmsService.getConfigurationStatus();
+      if (!smsStatus.configured) {
+        return res.status(503).json({
+          success: false,
+          code: 'SMS_NOT_CONFIGURED',
+          message: `SMS OTP service is not configured on the server (${smsStatus.missingDetails}).`
+        });
+      }
+
+      const phoneKeyHash = crypto.createHash('sha256').update(tenDigits).digest('hex');
+      const now = Date.now();
+      const cooldownUntil = otpCooldownTracker.get(phoneKeyHash) || 0;
+      if (cooldownUntil > now) {
+        const retryAfterSeconds = Math.max(1, Math.ceil((cooldownUntil - now) / 1000));
+        return res.status(429).json({
+          success: false,
+          code: 'OTP_RESEND_COOLDOWN',
+          retryAfterSeconds,
+          message: `Please wait ${retryAfterSeconds} seconds before requesting another OTP.`
+        });
+      }
+
+      const neutralMessage =
+        'If an account with that mobile number exists, a 6-digit verification OTP has been sent via SMS.';
+
+      const user = await findActiveUserByMobile(tenDigits);
+      if (!user) {
+        // Record cooldown identically to registered numbers to prevent enumeration
+        otpCooldownTracker.set(phoneKeyHash, now + OTP_RESEND_COOLDOWN_MS);
+        crypto.randomInt(100000, 1000000);
+        return res.status(200).json({
+          success: true,
+          message: neutralMessage,
+          expiresInSeconds: 300,
+          cooldownSeconds: 60
+        });
+      }
+
+      // Check persisted resend cooldown as defense-in-depth across restarts
+      const recentActiveOtp = await PasswordResetOtp.findOne({
+        phoneNormalized: tenDigits,
+        invalidatedAt: null,
+        consumedAt: null,
+        expiresAt: { $gt: new Date(now) }
+      }).sort({ createdAt: -1 });
+
+      if (recentActiveOtp && recentActiveOtp.resendAvailableAt.getTime() > now) {
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil((recentActiveOtp.resendAvailableAt.getTime() - now) / 1000)
+        );
+        otpCooldownTracker.set(phoneKeyHash, recentActiveOtp.resendAvailableAt.getTime());
+        return res.status(429).json({
+          success: false,
+          code: 'OTP_RESEND_COOLDOWN',
+          retryAfterSeconds,
+          message: `Please wait ${retryAfterSeconds} seconds before requesting another OTP.`
+        });
+      }
+
+      // Invalidate all older active reset challenges for this user/mobile
+      await PasswordResetOtp.updateMany(
+        {
+          $or: [{ user: user._id }, { phoneNormalized: tenDigits }],
+          invalidatedAt: null,
+          consumedAt: null
+        },
+        { $set: { invalidatedAt: new Date() } }
+      );
+
+      const rawOtp = String(crypto.randomInt(100000, 1000000));
+      const otpSalt = crypto.randomBytes(16).toString('hex');
+      const otpHash = crypto.createHash('sha256').update(`${otpSalt}:${rawOtp}`).digest('hex');
+
+      const challenge = await PasswordResetOtp.create({
+        user: user._id,
+        phoneNormalized: tenDigits,
+        otpHash,
+        otpSalt,
+        expiresAt: new Date(now + OTP_EXPIRY_MS),
+        resendAvailableAt: new Date(now + OTP_RESEND_COOLDOWN_MS),
+        attemptCount: 0,
+        maxAttempts: OTP_MAX_ATTEMPTS,
+        requestIp: req.ip || 'unknown'
+      });
+
+      const smsResult = await SmsService.sendOtpSms(tenDigits, rawOtp, 5);
+      if (!smsResult.delivered) {
+        await PasswordResetOtp.deleteOne({ _id: challenge._id });
+        otpCooldownTracker.delete(phoneKeyHash);
+        const statusCode = smsResult.errorCode === 'NOT_CONFIGURED' ? 503 : 502;
+        return res.status(statusCode).json({
+          success: false,
+          code: smsResult.errorCode || 'OTP_DELIVERY_FAILED',
+          message: smsResult.message || 'Unable to deliver OTP SMS right now.'
+        });
+      }
+
+      otpCooldownTracker.set(phoneKeyHash, now + OTP_RESEND_COOLDOWN_MS);
+
+      return res.status(200).json({
+        success: true,
+        message: neutralMessage,
+        expiresInSeconds: 300,
+        cooldownSeconds: 60
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/auth/forgot-password/verify-otp
+   * Verifies 6-digit OTP via constant-time hash comparison; enforces 5-minute expiry, attempt limits, and single-use.
+   */
+  static async verifyPasswordResetOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const rawPhone = req.body?.phone ?? req.body?.mobile ?? req.body?.phoneNumber;
+      const tenDigits = normalizeIndianMobileInput(rawPhone);
+      const rawOtp = String(req.body?.otp || '').trim();
+
+      if (!tenDigits) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_MOBILE',
+          message: 'Please enter a valid 10-digit Indian mobile number.'
+        });
+      }
+
+      if (!/^\d{6}$/.test(rawOtp)) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_OTP_FORMAT',
+          message: 'Please enter a valid 6-digit numeric OTP.'
+        });
+      }
+
+      const challenge = await PasswordResetOtp.findOne({
+        phoneNormalized: tenDigits,
+        consumedAt: null,
+        invalidatedAt: null
+      })
+        .sort({ createdAt: -1 })
+        .select('+otpHash +otpSalt');
+
+      if (!challenge) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_OR_EXPIRED_OTP',
+          message: 'Invalid or expired OTP. Please request a new OTP.'
+        });
+      }
+
+      if (challenge.expiresAt.getTime() <= Date.now()) {
+        challenge.invalidatedAt = new Date();
+        await challenge.save();
+        return res.status(400).json({
+          success: false,
+          code: 'OTP_EXPIRED',
+          message: 'This OTP has expired after 5 minutes. Please request a new OTP.'
+        });
+      }
+
+      if (challenge.verifiedAt) {
+        // Reject OTP replay cleanly while leaving the legitimate verified resetSession intact
+        return res.status(400).json({
+          success: false,
+          code: 'OTP_ALREADY_USED',
+          message: 'This OTP has already been used. Please request a new OTP.'
+        });
+      }
+
+      if (challenge.attemptCount >= challenge.maxAttempts) {
+        challenge.invalidatedAt = new Date();
+        await challenge.save();
+        return res.status(429).json({
+          success: false,
+          code: 'OTP_MAX_ATTEMPTS',
+          message: 'Maximum OTP verification attempts exceeded. Please request a new OTP.'
+        });
+      }
+
+      const candidateHashHex = crypto
+        .createHash('sha256')
+        .update(`${challenge.otpSalt}:${rawOtp}`)
+        .digest('hex');
+
+      const expectedBuf = Buffer.from(challenge.otpHash, 'hex');
+      const candidateBuf = Buffer.from(candidateHashHex, 'hex');
+      const isValidOtp =
+        expectedBuf.length === candidateBuf.length &&
+        crypto.timingSafeEqual(expectedBuf, candidateBuf);
+
+      if (!isValidOtp) {
+        challenge.attemptCount += 1;
+        const exhausted = challenge.attemptCount >= challenge.maxAttempts;
+        if (exhausted) {
+          challenge.invalidatedAt = new Date();
+        }
+        await challenge.save();
+
+        if (exhausted) {
+          return res.status(429).json({
+            success: false,
+            code: 'OTP_MAX_ATTEMPTS',
+            remainingAttempts: 0,
+            message: 'Maximum OTP verification attempts exceeded. Please request a new OTP.'
+          });
+        }
+
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_OTP',
+          remainingAttempts: challenge.maxAttempts - challenge.attemptCount,
+          message: 'Incorrect OTP code. Please check the SMS and try again.'
+        });
+      }
+
+      // OTP matched: mark OTP single-use verified & issue short-lived resetToken (stored hashed)
+      const rawResetToken = crypto.randomBytes(32).toString('hex');
+      const resetSessionHash = crypto.createHash('sha256').update(rawResetToken).digest('hex');
+
+      challenge.verifiedAt = new Date();
+      challenge.resetSessionHash = resetSessionHash;
+      challenge.resetSessionExpiresAt = new Date(Date.now() + RESET_SESSION_EXPIRY_MS);
+      await challenge.save();
+
+      return res.status(200).json({
+        success: true,
+        verified: true,
+        resetToken: rawResetToken,
+        expiresInSeconds: 300,
+        message: 'OTP verified. Please set your new password.'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/auth/forgot-password/reset-password
+   * Completes password reset using verified single-use OTP session, invalidates all old challenges & prior JWTs.
+   */
+  static async resetPasswordWithOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const rawPhone = req.body?.phone ?? req.body?.mobile ?? req.body?.phoneNumber;
+      const tenDigits = rawPhone ? normalizeIndianMobileInput(rawPhone) : null;
+      const rawResetToken = String(req.body?.resetToken || '').trim();
+      const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+      const confirmPassword =
+        req.body?.confirmPassword !== undefined ? String(req.body.confirmPassword) : undefined;
+
+      if (!rawResetToken || rawResetToken.length < 32) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_RESET_SESSION',
+          message: 'OTP verification session is invalid or missing. Please verify your mobile OTP again.'
+        });
+      }
+
+      if (!newPassword || newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+        return res.status(400).json({
+          success: false,
+          code: 'WEAK_PASSWORD',
+          message: 'Password must be at least 8 characters long and include both a letter and a number.'
+        });
+      }
+
+      if (confirmPassword !== undefined && confirmPassword !== newPassword) {
+        return res.status(400).json({
+          success: false,
+          code: 'PASSWORD_MISMATCH',
+          message: 'Password and confirmation password do not match.'
+        });
+      }
+
+      const resetSessionHash = crypto.createHash('sha256').update(rawResetToken).digest('hex');
+      const challengeQuery: Record<string, any> = {
+        resetSessionHash,
+        consumedAt: null,
+        invalidatedAt: null
+      };
+      if (tenDigits) {
+        challengeQuery.phoneNormalized = tenDigits;
+      }
+
+      const challenge = await PasswordResetOtp.findOne(challengeQuery).select('+resetSessionHash');
+      if (!challenge || !challenge.verifiedAt || !challenge.resetSessionExpiresAt) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_RESET_SESSION',
+          message: 'OTP verification session is invalid or has already been used.'
+        });
+      }
+
+      if (challenge.resetSessionExpiresAt.getTime() <= Date.now()) {
+        challenge.invalidatedAt = new Date();
+        await challenge.save();
+        return res.status(400).json({
+          success: false,
+          code: 'RESET_SESSION_EXPIRED',
+          message: 'OTP verification session expired. Please request and verify a new OTP.'
+        });
+      }
+
+      const user: any = await User.findById(challenge.user).select('+password');
+      if (!user || user.isBlocked || user.deletionRequested) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_RESTRICTED',
+          message: 'This account is not eligible for password reset. Please contact support.'
+        });
+      }
+
+      // Hash new password via UserSchema pre('save') bcrypt hook and invalidate all prior JWTs
+      user.password = newPassword;
+      user.passwordChangedAt = new Date();
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
+      await user.save();
+
+      // Consume current challenge & invalidate ALL older reset challenges for this user/phone
+      challenge.consumedAt = new Date();
+      await challenge.save();
+      await PasswordResetOtp.updateMany(
+        {
+          _id: { $ne: challenge._id },
+          $or: [{ user: user._id }, { phoneNormalized: challenge.phoneNormalized }],
+          consumedAt: null,
+          invalidatedAt: null
+        },
+        { $set: { invalidatedAt: new Date() } }
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'Your password has been reset successfully. Please sign in with your mobile number and new password.'
       });
     } catch (error) {
       next(error);

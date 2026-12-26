@@ -32,6 +32,25 @@ export const Landing: React.FC = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isMobileMenuOpen) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isMobileMenuOpen]);
+
   const languagesList = [
     { code: 'en', label: 'English' },
     { code: 'hi', label: 'हिन्दी' },
@@ -56,6 +75,12 @@ export const Landing: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-dark-950 text-slate-900 dark:text-dark-50 transition-colors duration-200 overflow-x-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:bg-brand-700 focus:text-white focus:rounded-xl focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
       
       {/* 1. Header Navigation */}
       <header className="sticky top-0 z-50 bg-white/95 dark:bg-dark-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-850 px-3.5 sm:px-6 md:px-8 py-2.5 sm:py-3.5 safe-area-pt w-full max-w-full">
@@ -227,7 +252,7 @@ export const Landing: React.FC = () => {
       </header>
 
       {/* Main Landmark Content Container */}
-      <main id="main-content" className="flex-grow">
+      <main id="main-content" tabIndex={-1} className="flex-grow focus:outline-none">
 
       {/* 2. Hero Section */}
       <section className="flex-grow flex flex-col items-center justify-center text-center px-4 py-8 sm:py-14 md:py-20 max-w-4xl mx-auto space-y-4 sm:space-y-6 w-full">
@@ -237,7 +262,7 @@ export const Landing: React.FC = () => {
         </span>
 
         <h1 className="text-2xl xs:text-3xl sm:text-5xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.2] max-w-3xl">
-          {BRAND.name}<br/>
+          {BRAND.name}{' '}<br/>
           <span className="text-brand-700 dark:text-brand-400 block mt-1 text-lg xs:text-xl sm:text-3xl md:text-5xl">
             {BRAND.tagline}
           </span>
@@ -248,11 +273,11 @@ export const Landing: React.FC = () => {
         </p>
 
         {/* Action CTAs */}
-        <div className="flex flex-col sm:flex-row gap-3 justify-center w-full max-w-md pt-1 px-2">
+        <div className="flex flex-col sm:flex-row gap-3 justify-center w-full max-w-lg pt-1 px-2">
           <button
             onClick={() => navigate('/disease')}
             type="button"
-            className="flex-1 px-5 py-3 sm:py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-brand-700/20 transition-all flex items-center justify-center gap-2 group min-h-[44px]"
+            className="flex-1 px-5 py-3 sm:py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-brand-700/20 transition-all flex items-center justify-center gap-2 group min-h-[44px] whitespace-nowrap"
           >
             <ScanEye size={18} className="shrink-0" />
             <span>Check Crop Health</span>
@@ -262,7 +287,7 @@ export const Landing: React.FC = () => {
           <button
             onClick={() => navigate('/market')}
             type="button"
-            className="flex-1 px-5 py-3 sm:py-3.5 bg-white dark:bg-dark-900 hover:bg-slate-50 dark:hover:bg-dark-850 text-slate-700 dark:text-dark-200 border border-slate-200 dark:border-dark-800 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 min-h-[44px]"
+            className="flex-1 px-5 py-3 sm:py-3.5 bg-white dark:bg-dark-900 hover:bg-slate-50 dark:hover:bg-dark-850 text-slate-700 dark:text-dark-200 border border-slate-200 dark:border-dark-800 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 min-h-[44px] whitespace-nowrap"
           >
             <TrendingUp size={18} className="text-brand-600 shrink-0" />
             <span>View Mandi Prices</span>

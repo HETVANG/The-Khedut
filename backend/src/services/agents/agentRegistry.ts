@@ -1,10 +1,21 @@
 import { CopilotContextService } from '../CopilotContextService';
 import { AgentPlanner, AgentStructuredPlan } from './agentPlanner';
 
+export interface AgentContextStatus {
+  available: boolean;
+  status: 'ACTIVE' | 'LIMITED_DATA' | 'UNAVAILABLE';
+  missingInputs: string[];
+  contextSummary: string;
+}
+
 export interface SpecializedAgent {
   id: string;
   name: string;
   description: string;
+  purpose: string;
+  capabilities: string[];
+  requiredDataSources: string[];
+  checkAvailability?: (context: any) => AgentContextStatus;
   evaluate: (userId: string, eventType: string, metadata?: any) => Promise<AgentStructuredPlan | null>;
 }
 
@@ -29,6 +40,37 @@ AgentRegistry.registerAgent({
   id: 'farm_monitoring',
   name: 'Farm Monitoring Agent',
   description: 'Continuously monitors overall farm health, weather events, environmental threats, and field condition stability.',
+  purpose: 'Detect sudden weather shifts, severe disease risks, and field stability anomalies before yield loss occurs.',
+  capabilities: ['Weather risk detection', 'Severity escalation', 'Automated environment alerts', 'Daily telemetry checks'],
+  requiredDataSources: ['farmProfile', 'weather', 'diseaseHistory'],
+  checkAvailability: (context: any) => {
+    const missing: string[] = [];
+    if (!context?.farm?.id) missing.push('farmProfile');
+    if (!context?.weather?.available) missing.push('weatherTelemetry');
+    if (!context?.disease?.available) missing.push('diseaseScans');
+    if (!context?.farm?.id) {
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        missingInputs: missing,
+        contextSummary: 'Add a farm profile with location to activate continuous environmental monitoring.'
+      };
+    }
+    if (!context?.weather?.available) {
+      return {
+        available: true,
+        status: 'LIMITED_DATA',
+        missingInputs: missing,
+        contextSummary: `Monitoring farm ${context.farm.name}; awaiting live weather telemetry.`
+      };
+    }
+    return {
+      available: true,
+      status: 'ACTIVE',
+      missingInputs: missing,
+      contextSummary: `${context.farm.name}: ${context.weather.tempCelsius ?? '--'}°C, ${context.weather.rainProbability ?? 0}% rain probability.`
+    };
+  },
   evaluate: async (userId: string, eventType: string) => {
     const context = await CopilotContextService.getFarmContext(userId);
     const observations: string[] = [];
@@ -89,6 +131,37 @@ AgentRegistry.registerAgent({
   id: 'crop_health',
   name: 'Crop Health Agent',
   description: 'Specializes in leaf pathology, disease follow-ups, treatment progress, and specialist advisory recommendations.',
+  purpose: 'Track leaf disease progression, schedule follow-up checks, and escalate severe pathology findings for expert review.',
+  capabilities: ['Pathology triage', 'Follow-up inspection tasks', 'Expert consultation drafting', 'Severity risk scoring'],
+  requiredDataSources: ['diseaseHistory', 'cropStage'],
+  checkAvailability: (context: any) => {
+    const missing: string[] = [];
+    if (!context?.disease?.available || !context?.disease?.latestDiagnosis) missing.push('diseaseScan');
+    if (!context?.cropCycles?.length) missing.push('activeCropCycle');
+    if (!context?.farm?.id && missing.length === 2) {
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        missingInputs: missing,
+        contextSummary: 'No farm or leaf pathology scans recorded yet.'
+      };
+    }
+    if (!context?.disease?.available || !context?.disease?.latestDiagnosis) {
+      return {
+        available: true,
+        status: 'LIMITED_DATA',
+        missingInputs: missing,
+        contextSummary: 'Upload a leaf pathology scan in Crop Health to trigger disease monitoring.'
+      };
+    }
+    const d = context.disease.latestDiagnosis;
+    return {
+      available: true,
+      status: 'ACTIVE',
+      missingInputs: missing,
+      contextSummary: `Latest diagnosis: ${d.disease} (${d.severity || 'moderate'}) on ${d.crop || 'crop'}.`
+    };
+  },
   evaluate: async (userId: string, eventType: string) => {
     const context = await CopilotContextService.getFarmContext(userId);
     if (!context.disease.available || !context.disease.latestDiagnosis) return null;
@@ -147,6 +220,36 @@ AgentRegistry.registerAgent({
   id: 'irrigation',
   name: 'Irrigation Agent',
   description: 'Evaluates hydro-telemetry, soil moisture levels, and rainfall forecasts to prevent drought stress or excess moisture.',
+  purpose: 'Balance field water requirements against rainfall forecasts and heat stress to prevent over- or under-irrigation.',
+  capabilities: ['Rain-delay water alerts', 'Heat-stress irrigation prompts', 'Moisture conservation tasks'],
+  requiredDataSources: ['weather', 'soilMoisture', 'farmLocation'],
+  checkAvailability: (context: any) => {
+    const missing: string[] = [];
+    if (!context?.farm?.id) missing.push('farmLocation');
+    if (!context?.weather?.available) missing.push('weatherForecast');
+    if (!context?.farm?.id) {
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        missingInputs: missing,
+        contextSummary: 'Farm coordinates are required to evaluate local rainfall and evapotranspiration.'
+      };
+    }
+    if (!context?.weather?.available) {
+      return {
+        available: true,
+        status: 'LIMITED_DATA',
+        missingInputs: missing,
+        contextSummary: `Weather telemetry pending for ${context.farm.name}.`
+      };
+    }
+    return {
+      available: true,
+      status: 'ACTIVE',
+      missingInputs: missing,
+      contextSummary: `Forecast: ${context.weather.rainProbability ?? 0}% rain chance at ${context.weather.tempCelsius ?? '--'}°C.`
+    };
+  },
   evaluate: async (userId: string, eventType: string) => {
     const context = await CopilotContextService.getFarmContext(userId);
     const steps: any[] = [];
@@ -204,6 +307,36 @@ AgentRegistry.registerAgent({
   id: 'market',
   name: 'Market Intelligence Agent',
   description: 'Monitors market mandi price trends and arrival volumes to provide factual summaries without price speculation.',
+  purpose: 'Deliver verified APMC mandi modal rates, local price trends, and regional feed availability summaries.',
+  capabilities: ['APMC mandi monitoring', 'Commodity trend alerts', 'Regional feed verification'],
+  requiredDataSources: ['marketPrices', 'farmRegion'],
+  checkAvailability: (context: any) => {
+    const missing: string[] = [];
+    if (!context?.market?.available || !context?.market?.avgPrice) missing.push('mandiPriceFeed');
+    if (!context?.farm?.id) missing.push('farmRegion');
+    if (!context?.farm?.id && !context?.market?.available) {
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        missingInputs: missing,
+        contextSummary: 'Configure farm location and crops to track nearby mandi prices.'
+      };
+    }
+    if (!context?.market?.available || !context?.market?.avgPrice) {
+      return {
+        available: true,
+        status: 'LIMITED_DATA',
+        missingInputs: missing,
+        contextSummary: 'Awaiting live mandi rate feed matching your crop and district.'
+      };
+    }
+    return {
+      available: true,
+      status: 'ACTIVE',
+      missingInputs: missing,
+      contextSummary: `${context.market.commodity || 'Crop'}: ${context.regionalContext?.currencySymbol || '₹'}${context.market.avgPrice}/${context.market.unit || 'Qtl'} (${context.market.marketName || 'Mandi'}).`
+    };
+  },
   evaluate: async (userId: string, eventType: string) => {
     const context = await CopilotContextService.getFarmContext(userId);
     if (!context.market.available || !context.market.avgPrice) return null;
@@ -257,6 +390,38 @@ AgentRegistry.registerAgent({
   id: 'planning',
   name: 'Farm Planning Agent',
   description: 'Synthesizes crop lifecycle milestones, weather forecasts, and field activities to generate prioritized task plans.',
+  purpose: 'Turn active crop lifecycle stages into structured field inspections, timely maintenance, and actionable daily tasks.',
+  capabilities: ['Growth-stage checklists', 'Priority task generation', 'Field inspection scheduling'],
+  requiredDataSources: ['cropLifecycle', 'farmProfile'],
+  checkAvailability: (context: any) => {
+    const missing: string[] = [];
+    const activeCount = (context?.cropCycles || []).length;
+    if (!context?.farm?.id) missing.push('farmProfile');
+    if (activeCount === 0) missing.push('activeCropCycle');
+    if (!context?.farm?.id) {
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        missingInputs: missing,
+        contextSummary: 'Create a farm and crop cycle to enable stage-based planning.'
+      };
+    }
+    if (activeCount === 0) {
+      return {
+        available: true,
+        status: 'LIMITED_DATA',
+        missingInputs: missing,
+        contextSummary: `Farm ${context.farm.name} has no active crop cycle logged yet.`
+      };
+    }
+    const first = context.cropCycles[0];
+    return {
+      available: true,
+      status: 'ACTIVE',
+      missingInputs: missing,
+      contextSummary: `Tracking ${activeCount} active cycle(s): ${first.cropName} (${first.currentStage}).`
+    };
+  },
   evaluate: async (userId: string, eventType: string) => {
     const context = await CopilotContextService.getFarmContext(userId);
     const activeCrops = context.cropCycles || [];

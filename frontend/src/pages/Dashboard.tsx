@@ -170,7 +170,7 @@ export const Dashboard: React.FC = () => {
   // Geolocation effect on mount
   useEffect(() => {
     const requestGeolocation = async () => {
-      if (activeLocation.latitude && activeLocation.longitude) return;
+      if (activeLocation.latitude && activeLocation.longitude && (activeLocation as any).source !== 'fallback') return;
 
       setLocating(true);
       const locResult = await getDeviceLocation({ enableHighAccuracy: true, timeout: 10000 });
@@ -179,13 +179,23 @@ export const Dashboard: React.FC = () => {
         console.warn('[Dashboard] Geolocation could not retrieve coordinates:', locResult.error);
         setLocating(false);
         setLocationError(locResult.error || 'Permission denied');
-        // Graceful fallback: Use saved user location or default agricultural zone (Gujarat / Rajkot)
-        const defaultLat = user?.farmLocation?.latitude || 22.3039;
-        const defaultLon = user?.farmLocation?.longitude || 70.8022;
-        const defaultAddr = user?.farmLocation?.address || 'Rajkot, Gujarat (Default Farming Zone)';
-        const fallbackLoc = { latitude: defaultLat, longitude: defaultLon, address: defaultAddr };
+        // Graceful fallback: Use saved user location or explicit reference zone (do NOT disguise fallback as GPS)
+        const hasProfileLoc = Boolean(user?.farmLocation?.latitude && user?.farmLocation?.longitude);
+        const defaultLat = hasProfileLoc ? user!.farmLocation!.latitude : 22.3039;
+        const defaultLon = hasProfileLoc ? user!.farmLocation!.longitude : 70.8022;
+        const defaultAddr = hasProfileLoc
+          ? user!.farmLocation!.address
+          : 'Rajkot, Gujarat (Default Reference Zone)';
+        const fallbackLoc = {
+          latitude: defaultLat,
+          longitude: defaultLon,
+          address: defaultAddr,
+          district: hasProfileLoc ? user!.farmLocation!.district : 'Rajkot',
+          state: hasProfileLoc ? user!.farmLocation!.state : 'Gujarat',
+          country: 'IN',
+          source: hasProfileLoc ? 'profile' : 'fallback',
+        };
         setActiveLocation(fallbackLoc);
-        localStorage.setItem('selectedLocation', JSON.stringify(fallbackLoc));
         return;
       }
 
@@ -193,8 +203,26 @@ export const Dashboard: React.FC = () => {
       try {
         const res = await api.get(`/weather/reverse-geocode?lat=${latitude}&lon=${longitude}`);
         if (res.data && res.data.success) {
-          const address = res.data.state ? `${res.data.city}, ${res.data.state}` : res.data.city;
-          const newLoc = { latitude, longitude, address };
+          const district = res.data.district || '';
+          const state = res.data.state || '';
+          const country = res.data.country || 'IN';
+          const city = res.data.city || res.data.village || '';
+          const address =
+            res.data.displayName ||
+            [city || district, district, state, country].filter(Boolean).join(', ') ||
+            `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+          const newLoc = {
+            latitude,
+            longitude,
+            address,
+            village: res.data.village || '',
+            city,
+            district,
+            state,
+            country,
+            source: 'gps',
+            updatedAt: new Date().toISOString(),
+          };
           setActiveLocation(newLoc);
           localStorage.setItem('selectedLocation', JSON.stringify(newLoc));
           if (user) {
@@ -434,7 +462,7 @@ export const Dashboard: React.FC = () => {
             )}
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-2 break-words">
-            {t('dashboard.welcome') || 'Welcome'}, {user?.name || (t('common.farmer') || 'Farmer')}
+            {t('dashboard.welcome', 'Welcome')}, {user?.name || t('common.farmer', 'Farmer')}
           </h1>
           <p className="text-brand-100 text-xs mt-1 font-medium">
             {t('dashboard.welcome_subtitle') || "Here's what matters for your farm today."}
@@ -490,7 +518,7 @@ export const Dashboard: React.FC = () => {
             {loadingWeather ? (
               <div className="py-6 flex flex-col items-center justify-center gap-2">
                 <div className="w-6 h-6 border-2 border-t-transparent border-brand-500 rounded-full animate-spin"></div>
-                <span className="text-[11px] text-gray-400">{t('weather.fetching') || 'Fetching live telemetry...'}</span>
+                <span className="text-[11px] text-gray-400">{t('weather.fetching', 'Fetching live weather data...')}</span>
               </div>
             ) : weather?.current && weather.freshness !== 'UNAVAILABLE' ? (
               <div className="space-y-3">
@@ -499,7 +527,7 @@ export const Dashboard: React.FC = () => {
                     {weather.current.temp}°C
                   </span>
                   <span className="text-xs font-bold text-gray-600 dark:text-dark-300 uppercase">
-                    {t(`weather.${(weather.current.condition || '').toLowerCase()}`) || weather.current.condition}
+                    {t(`weather.${(weather.current.condition || '').toLowerCase()}`, weather.current.condition || '')}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px] bg-gray-50 dark:bg-dark-850 p-2.5 rounded-xl text-gray-600 dark:text-dark-300 font-medium">
@@ -510,10 +538,10 @@ export const Dashboard: React.FC = () => {
             ) : (
               <div className="py-3 space-y-2 text-left">
                 <p className="text-xs font-bold text-gray-700 dark:text-dark-200">
-                  {t('weather.telemetry_unavailable') || 'Live weather telemetry unavailable'}
+                  {t('weather.telemetry_unavailable', 'Live weather data unavailable')}
                 </p>
                 <p className="text-[11px] text-gray-400 leading-relaxed">
-                  {t('weather.unavailable_desc') || 'Select your district or verify connection to view localized weather.'}
+                  {t('weather.unavailable_desc', 'Select your district or verify your connection to view local weather.')}
                 </p>
                 <button
                   type="button"
@@ -808,12 +836,12 @@ export const Dashboard: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0">
             <Bot className="w-7 h-7 text-brand-400 shrink-0" />
             <div className="min-w-0">
-              <h4 className="font-extrabold text-sm truncate">{t('agents.title') || 'Farm Intelligence'}</h4>
-              <p className="text-xs text-slate-400 font-medium truncate">{t('agents.subtitle') || '5 specialized agents active'}</p>
+              <h4 className="font-extrabold text-sm truncate">{t('agents.title', 'Farm AI Agents')}</h4>
+              <p className="text-xs text-slate-400 font-medium truncate">{t('agents.subtitle', 'Your intelligent farming assistants')}</p>
             </div>
           </div>
           <Link to="/agents" className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-bold text-xs shadow-sm transition-colors shrink-0">
-            {t('agents.open_center') || 'Open Agent Center'}
+            {t('agents.open_center', 'Open Agent Center')}
           </Link>
         </div>
       </div>
@@ -891,7 +919,15 @@ export const Dashboard: React.FC = () => {
                     const newLoc = {
                       latitude: sug.lat,
                       longitude: sug.lon,
-                      address: sug.state ? `${sug.city}, ${sug.state}` : sug.city
+                      address: [sug.city, sug.district, sug.state, sug.country || 'IN']
+                        .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+                        .join(', '),
+                      city: sug.city || '',
+                      district: sug.district || sug.city || '',
+                      state: sug.state || '',
+                      country: sug.country || 'IN',
+                      source: 'manual',
+                      updatedAt: new Date().toISOString(),
                     };
                     setActiveLocation(newLoc);
                     localStorage.setItem('selectedLocation', JSON.stringify(newLoc));
@@ -937,7 +973,13 @@ export const Dashboard: React.FC = () => {
                         const newLoc = {
                           latitude: pop.lat,
                           longitude: pop.lon,
-                          address: `${pop.city}, ${pop.state}`
+                          address: `${pop.city}, ${pop.state}, IN`,
+                          city: pop.city,
+                          district: pop.city,
+                          state: pop.state,
+                          country: 'IN',
+                          source: 'manual',
+                          updatedAt: new Date().toISOString(),
                         };
                         setActiveLocation(newLoc);
                         localStorage.setItem('selectedLocation', JSON.stringify(newLoc));

@@ -31,7 +31,9 @@ export const Register: React.FC = () => {
   const [role, setRole] = useState<'farmer' | 'expert'>('farmer');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [phone, setPhone] = useState('');
   
   const refParam = searchParams.get('ref');
@@ -72,18 +74,23 @@ export const Register: React.FC = () => {
       : cleanDigits.replace(/^0+/, '');
 
     if (!normalizedPhone) {
-      setError(t('auth.mobile_required') || 'Please enter your mobile number.');
+      setError(t('auth.mobile_required', 'Please enter your mobile number.'));
       return;
     }
 
     const indianMobileRegex = /^[6-9]\d{9}$/;
     if (!indianMobileRegex.test(normalizedPhone)) {
-      setError(t('auth.invalid_mobile') || 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).');
+      setError(t('auth.invalid_mobile', 'Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).'));
       return;
     }
 
     if (!password || password.length < 6) {
-      setError(t('auth.passwordTooShort') || 'Password must be at least 6 characters long');
+      setError(t('auth.passwordTooShort', 'Password must be at least 6 characters long.'));
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError(t('auth.passwords_do_not_match', 'Passwords do not match.'));
       return;
     }
 
@@ -99,6 +106,7 @@ export const Register: React.FC = () => {
       name: name.trim(),
       phone: normalizedPhone,
       password,
+      confirmPassword,
       role,
       referralCode: referralCode ? referralCode.trim() : undefined,
       marketingConsent,
@@ -150,7 +158,7 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-dark-950 safe-area-pt safe-area-pb">
+    <main id="main-content" className="flex min-h-screen bg-gray-50 dark:bg-dark-950 safe-area-pt safe-area-pb">
       {/* visual banner */}
       <div className="hidden lg:flex lg:w-1/2 bg-cover bg-center relative" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1464226184884-fa280b87c399?q=80&w=1470')` }}>
         <div className="absolute inset-0 bg-brand-950/60 backdrop-blur-[2px]" />
@@ -164,36 +172,43 @@ export const Register: React.FC = () => {
       </div>
 
       {/* form container */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 pb-48 sm:p-8 sm:pb-48 lg:pb-8 overflow-y-auto">
         <div className="w-full max-w-md bg-white dark:bg-dark-900 rounded-3xl shadow-xl p-6 sm:p-8 border border-slate-200/80 dark:border-dark-800/30 my-8">
           <div className="text-center mb-6">
             <div className="inline-flex lg:hidden mb-4 justify-center">
               <BrandLogo variant="full" size="md" />
             </div>
-            <h2 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-dark-100 tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-dark-100 tracking-tight">
               {t('auth.register_title') || 'Create Farmer Account'}
-            </h2>
+            </h1>
             <p className="text-xs md:text-sm text-slate-500 dark:text-dark-400 mt-1.5 font-medium">
               {t('auth.register_subtitle') || 'Join thousands of farmers making smarter, data-driven agricultural decisions.'}
             </p>
           </div>
 
           {/* Role selector tab */}
-          <div className="grid grid-cols-2 bg-gray-50 dark:bg-dark-800/50 p-1 rounded-xl border border-gray-200/40 dark:border-dark-800 mb-6">
-            <button
-              type="button"
-              onClick={() => setRole('farmer')}
-              className={`py-2 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 ${role === 'farmer' ? 'bg-white dark:bg-dark-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-500 dark:text-dark-400'}`}
-            >
-              {t('common.farmer') || 'I am a Farmer'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole('expert')}
-              className={`py-2 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 ${role === 'expert' ? 'bg-white dark:bg-dark-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-500 dark:text-dark-400'}`}
-            >
-              {t('common.expert') || 'I am an Expert'}
-            </button>
+          <div className="mb-6 space-y-2">
+            <div className="grid grid-cols-2 bg-gray-50 dark:bg-dark-800/50 p-1 rounded-xl border border-gray-200/40 dark:border-dark-800">
+              <button
+                type="button"
+                onClick={() => setRole('farmer')}
+                className={`py-2 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 ${role === 'farmer' ? 'bg-white dark:bg-dark-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-500 dark:text-dark-400'}`}
+              >
+                {t('common.farmer', 'Farmer')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('expert')}
+                className={`py-2 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 ${role === 'expert' ? 'bg-white dark:bg-dark-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-500 dark:text-dark-400'}`}
+              >
+                {t('common.expert', 'Agriculture Expert')}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-dark-400 text-center px-2">
+              {role === 'farmer'
+                ? t('auth.role_farmer_desc', 'Get AI crop diagnosis, weather alerts, market prices, and smart farm guidance.')
+                : t('auth.role_expert_desc', 'Provide agronomy consultations, answer farmer questions, and manage advisory bookings.')}
+            </p>
           </div>
 
           {error && (
@@ -285,6 +300,35 @@ export const Register: React.FC = () => {
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
+                {t('auth.confirm_password') || 'Confirm Password'}
+              </label>
+              <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-3 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 overflow-hidden">
+                <div className="flex h-10 w-7 shrink-0 items-center justify-center text-gray-400 dark:text-dark-500">
+                  <Lock size={15} />
+                </div>
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent py-0 px-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none focus:ring-0 dark:text-dark-50 dark:placeholder:text-dark-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="flex h-10 w-8 shrink-0 items-center justify-center text-gray-400 hover:text-gray-600 dark:text-dark-500 dark:hover:text-dark-300 focus:outline-none transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
             {/* EXPERT SPECIFIC FIELDS */}
             {role === 'expert' && (
               <div className="space-y-4 pt-3 border-t border-gray-100 dark:border-dark-800">
@@ -333,7 +377,7 @@ export const Register: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
-                      {t('experts.fee') || 'Fee (per session)'}
+                      {t('experts.fee', 'Fee (per session)')}
                     </label>
                     <div className="flex h-12 w-full items-center rounded-lg border border-gray-200 bg-white/50 px-4 transition-all duration-200 dark:border-dark-800 dark:bg-dark-900/50 focus-within:border-transparent focus-within:ring-2 focus-within:ring-brand-500">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center text-gray-400">
@@ -353,7 +397,7 @@ export const Register: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-500 dark:text-dark-400 uppercase tracking-wider mb-1">
-                    {t('experts.bio') || 'Professional Bio'}
+                    {t('experts.bio', 'Professional Bio')}
                   </label>
                   <textarea
                     required
@@ -409,7 +453,7 @@ export const Register: React.FC = () => {
                   required
                   checked={termsAgreed}
                   onChange={(e) => setTermsAgreed(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-dark-700 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 dark:border-dark-700 text-brand-600 focus:ring-brand-500 cursor-pointer"
                 />
                 <label htmlFor="terms-consent" className="text-xs text-slate-600 dark:text-dark-300 cursor-pointer select-none">
                   I agree to the{' '}
@@ -429,7 +473,7 @@ export const Register: React.FC = () => {
                   id="marketing-consent"
                   checked={marketingConsent}
                   onChange={(e) => setMarketingConsent(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-dark-700 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 dark:border-dark-700 text-brand-600 focus:ring-brand-500 cursor-pointer"
                 />
                 <label htmlFor="marketing-consent" className="text-xs text-slate-500 dark:text-dark-400 cursor-pointer select-none">
                   (Optional) I agree to receive agricultural advisory updates and seasonal mandi alerts. You can withdraw consent anytime via{' '}
@@ -472,6 +516,6 @@ export const Register: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };

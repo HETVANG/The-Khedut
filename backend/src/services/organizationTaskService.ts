@@ -93,9 +93,9 @@ export class OrganizationTaskService {
       field: taskData.field || '',
       title: taskData.title,
       description: taskData.description || '',
-      category: taskData.category || 'general',
+      category: (taskData.category || 'general') as any,
       assignedTo: taskData.assignedTo || null,
-      priority: taskData.priority || 'medium',
+      priority: (taskData.priority || 'medium') as any,
       dueDate: taskData.dueDate,
       createdBy: userId,
       status: 'PENDING'

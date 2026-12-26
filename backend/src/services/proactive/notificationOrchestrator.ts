@@ -88,7 +88,7 @@ export class NotificationOrchestrator {
       cropCycle: event.cropCycleId,
       title: event.title,
       message: event.summary,
-      type: notifType,
+      type: notifType as any,
       eventType: event.eventType,
       priority: event.priority,
       status: 'UNREAD',

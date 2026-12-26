@@ -61,6 +61,40 @@ export const api = axios.create({
   },
 });
 
+export const extractApiError = (err: any, fallback = 'Request failed. Please try again.'): string => {
+  if (!err) return fallback;
+  if (typeof err === 'string') return err;
+
+  const data = err.response?.data;
+  if (data && typeof data === 'object') {
+    if (typeof data.userMessage === 'string' && data.userMessage.trim()) return data.userMessage;
+    if (typeof data.message === 'string' && data.message.trim()) return data.message;
+    if (typeof data.error === 'string' && data.error.trim()) return data.error;
+  }
+
+  if (typeof data === 'string' && data.trim()) {
+    const trimmed = data.trim();
+    if (trimmed.startsWith('<')) {
+      return 'Server returned an unexpected response. Please verify the API connection and try again.';
+    }
+    return trimmed.slice(0, 200);
+  }
+
+  if (err instanceof SyntaxError || /Unexpected end of JSON input/i.test(err.message || '')) {
+    return 'Empty or invalid response received from server. Please try again.';
+  }
+
+  if (err.code === 'ECONNABORTED') {
+    return 'Request timed out. The server may be waking up—please try again.';
+  }
+
+  if (err.message && typeof err.message === 'string') {
+    return err.message;
+  }
+
+  return fallback;
+};
+
 // Request interceptor to attach JWT Token and selected language
 api.interceptors.request.use(
   (config) => {

@@ -293,7 +293,9 @@ export class OutcomeLearningService {
     if (!this.isDbConnected()) {
       return [];
     }
-    const filter = status ? { status } : { status: { $in: ['PENDING', 'REPORTED', 'OBSERVING'] } };
+    const filter: Record<string, any> = status
+      ? { status }
+      : { status: { $in: ['PENDING', 'REPORTED', 'OBSERVING'] } };
     return await AgriculturalOutcome.find(filter)
       .sort({ createdAt: -1 })
       .limit(limit)

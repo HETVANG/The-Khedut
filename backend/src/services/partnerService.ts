@@ -212,7 +212,7 @@ export class PartnerService {
       referralCode,
       referredUser: userId ? new mongoose.Types.ObjectId(userId) : undefined,
       referredOrganization: orgId ? new mongoose.Types.ObjectId(orgId) : undefined,
-      status
+      status: status as any
     });
 
     return { success: true, referralId: referral._id.toString() };

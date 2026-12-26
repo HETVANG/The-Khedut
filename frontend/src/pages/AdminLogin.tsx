@@ -99,7 +99,7 @@ export const AdminLogin: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950 p-4 sm:p-6 safe-area-pt safe-area-pb">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-dark-950 p-4 sm:p-6 safe-area-pt safe-area-pb">
       <div className="w-full max-w-md bg-white dark:bg-dark-900 rounded-3xl shadow-xl p-6 sm:p-8 border border-slate-200/80 dark:border-dark-800/50">
         {/* Branding Header */}
         <div className="flex flex-col items-center text-center select-none mb-6">
@@ -218,7 +218,7 @@ export const AdminLogin: React.FC = () => {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

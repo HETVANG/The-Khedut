@@ -4,8 +4,19 @@
 
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /admin-login
+Disallow: /dashboard
 Disallow: /dashboard/
+Disallow: /copilot
+Disallow: /copilot/
+Disallow: /agents
+Disallow: /agents/
+Disallow: /organizations
+Disallow: /organizations/
+Disallow: /partners/
+Disallow: /chat
 Disallow: /chat/
 Disallow: /disease/
 Disallow: /soil/
@@ -15,6 +26,11 @@ Disallow: /forum/
 Disallow: /experts/
 Disallow: /expenses/
 Disallow: /reports/
-Disallow: /pricing/
+Disallow: /settings
+Disallow: /payment/
+Disallow: /verify/
+Disallow: /share/
+Disallow: /data-deletion
+Disallow: /unsubscribe
 
-Sitemap: https://thekhedut.ai/sitemap.xml
+Sitemap: https://the-khedut-jet.vercel.app/sitemap.xml

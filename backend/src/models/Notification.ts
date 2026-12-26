@@ -63,12 +63,11 @@ const NotificationSchema = new Schema(
   { timestamps: true }
 );
 
-// Keep isRead synced with status
-NotificationSchema.pre('save', function (next) {
+// Keep isRead synced with status (promise-based middleware compatible with Mongoose 8 & 9)
+NotificationSchema.pre('save', async function () {
   if (this.status === 'READ' || this.status === 'ACKNOWLEDGED' || this.status === 'DISMISSED') {
     this.isRead = true;
   }
-  next();
 });
 
 NotificationSchema.index({ user: 1, isRead: 1, createdAt: -1 });

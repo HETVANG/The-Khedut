@@ -44,6 +44,7 @@ import successRoutes from './routes/successRoutes';
 import outcomeRoutes from './routes/outcomeRoutes';
 import automationRoutes from './routes/automationRoutes';
 import aiRoutes from './routes/aiRoutes';
+import supportRoutes from './routes/supportRoutes';
 import { requestIdMiddleware } from './middleware/requestIdMiddleware';
 import { ObservabilityService } from './services/observabilityService';
 import { AgentOrchestrator } from './services/agents/agentOrchestrator';
@@ -205,6 +206,7 @@ app.post('/api/create-order', authenticate, paymentLimiter, PaymentController.cr
 app.post('/api/verify-payment', authenticate, paymentLimiter, PaymentController.verify);
 app.use('/api/admin', adminRoutes);
 app.use('/api/video-consultation', videoConsultationRoutes);
+app.use('/api/support', supportRoutes);
 
 // Production Root & Health Endpoints
 app.get('/', (req, res) => {

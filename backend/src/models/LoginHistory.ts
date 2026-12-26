@@ -1,7 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, Types } from 'mongoose';
 
 export interface ILoginHistory extends Document {
-  userId: Schema.Types.ObjectId;
+  userId: Types.ObjectId;
   loginTime: Date;
   browser: string;
   device: string;

@@ -23,6 +23,8 @@ import {
   BarChart3,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Settings as SettingsIcon,
   X,
   TrendingUp
@@ -35,10 +37,18 @@ import { BrandLogo } from './BrandLogo';
 interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
   onOpenRegionalSettings?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, onOpenRegionalSettings }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  setIsOpen,
+  isCollapsed = false,
+  onToggleCollapse,
+  onOpenRegionalSettings
+}) => {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
@@ -103,8 +113,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, onOpenRegio
         key={link.to}
         to={link.to}
         onClick={() => setIsOpen(false)}
-        className={`flex items-center gap-3 ${
-          isSub ? 'px-3 py-2 text-xs font-medium' : 'px-3.5 py-2.5 text-xs font-bold'
+        title={isCollapsed ? link.label : undefined}
+        aria-label={link.label}
+        className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3'} ${
+          isSub && !isCollapsed ? 'px-3 py-2 text-xs font-medium' : 'px-3.5 py-2.5 text-xs font-bold'
         } rounded-xl transition-all duration-150 min-h-[42px] ${
           isActive 
             ? 'bg-brand-700 text-white shadow-sm font-extrabold' 
@@ -112,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, onOpenRegio
         }`}
       >
         <Icon size={isSub ? 16 : 18} className="shrink-0" />
-        <span className="truncate">{link.label}</span>
+        <span className={`truncate ${isCollapsed ? 'lg:hidden' : ''}`}>{link.label}</span>
       </NavLink>
     );
   };
@@ -131,28 +143,44 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, onOpenRegio
 
       {/* Sidebar Aside */}
       <aside 
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col w-64 bg-white dark:bg-dark-900 border-r border-slate-200/80 dark:border-dark-800/60 transition-transform duration-250 ease-in-out lg:translate-x-0 ${
+        aria-label="Primary Sidebar Navigation"
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col w-64 ${
+          isCollapsed ? 'lg:w-20' : 'lg:w-64'
+        } bg-white dark:bg-dark-900 border-r border-slate-200/80 dark:border-dark-800/60 transition-all duration-250 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-dark-800/60">
-          <NavLink to="/dashboard" onClick={() => setIsOpen(false)}>
-            <BrandLogo variant="horizontal" size="md" />
+        <div className={`flex items-center justify-between ${isCollapsed ? 'lg:px-3' : 'px-5'} py-4 border-b border-slate-100 dark:border-dark-800/60`}>
+          <NavLink to="/dashboard" onClick={() => setIsOpen(false)} className={isCollapsed ? 'lg:mx-auto' : ''}>
+            <BrandLogo variant={isCollapsed ? 'icon' : 'horizontal'} size="md" />
           </NavLink>
-          {/* Mobile close trigger */}
-          <button
-            onClick={() => setIsOpen(false)}
-            type="button"
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-dark-200 hover:bg-slate-100 dark:hover:bg-dark-800"
-            aria-label="Close Navigation"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-1">
+            {onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                type="button"
+                className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-dark-100 hover:bg-slate-100 dark:hover:bg-dark-800 transition-colors"
+                aria-label={isCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+                title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {isCollapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+              </button>
+            )}
+            {/* Mobile close trigger */}
+            <button
+              onClick={() => setIsOpen(false)}
+              type="button"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-dark-200 hover:bg-slate-100 dark:hover:bg-dark-800"
+              aria-label="Close Navigation"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* User Context Badge */}
-        <div className="px-3 py-2.5 mx-3 my-2.5 bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100/80 dark:border-brand-900/30 rounded-2xl">
+        <div className={`px-3 py-2.5 mx-3 my-2.5 bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100/80 dark:border-brand-900/30 rounded-2xl ${isCollapsed ? 'lg:hidden' : ''}`}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-brand-700 text-white rounded-xl flex items-center justify-center font-black uppercase text-xs shrink-0 shadow-sm">
               {user?.name?.slice(0, 2) || 'TK'}
@@ -233,29 +261,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, onOpenRegio
                 onOpenRegionalSettings();
               }}
               type="button"
-              className="flex items-center gap-3 w-full px-3.5 py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]"
+              title={isCollapsed ? (t('settings.language_tab') || 'Language & Region') : undefined}
+              className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]`}
             >
-              <Globe size={18} className="text-slate-400" />
-              <span>{t('settings.language_tab') || 'Language & Region'}</span>
+              <Globe size={18} className="text-slate-400 shrink-0" />
+              <span className={isCollapsed ? 'lg:hidden' : ''}>{t('settings.language_tab') || 'Language & Region'}</span>
             </button>
           )}
 
           <NavLink
             to="/settings"
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]"
+            title={isCollapsed ? (t('nav.settings') || 'Settings') : undefined}
+            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]`}
           >
-            <SettingsIcon size={18} className="text-slate-400" />
-            <span>{t('nav.settings') || 'Settings'}</span>
+            <SettingsIcon size={18} className="text-slate-400 shrink-0" />
+            <span className={isCollapsed ? 'lg:hidden' : ''}>{t('nav.settings') || 'Settings'}</span>
           </NavLink>
 
           <button
             onClick={logout}
             type="button"
-            className="flex items-center gap-3 w-full px-3.5 py-2.5 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors min-h-[42px]"
+            title={isCollapsed ? (t('nav.logout') || 'Logout') : undefined}
+            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2.5 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors min-h-[42px]`}
           >
-            <LogOut size={18} />
-            <span>{t('nav.logout') || 'Logout'}</span>
+            <LogOut size={18} className="shrink-0" />
+            <span className={isCollapsed ? 'lg:hidden' : ''}>{t('nav.logout') || 'Logout'}</span>
           </button>
         </div>
       </aside>

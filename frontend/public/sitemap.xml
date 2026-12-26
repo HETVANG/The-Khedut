@@ -1,39 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://thekhedut.ai/</loc>
-    <lastmod>2026-11-01</lastmod>
+    <loc>https://the-khedut-jet.vercel.app/</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://thekhedut.ai/login</loc>
-    <lastmod>2026-11-01</lastmod>
+    <loc>https://the-khedut-jet.vercel.app/login</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://thekhedut.ai/register</loc>
-    <lastmod>2026-11-01</lastmod>
+    <loc>https://the-khedut-jet.vercel.app/register</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://thekhedut.ai/pricing</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>https://the-khedut-jet.vercel.app/about</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://thekhedut.ai/about</loc>
-    <lastmod>2026-11-01</lastmod>
+    <loc>https://the-khedut-jet.vercel.app/contact</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://thekhedut.ai/contact</loc>
-    <lastmod>2026-11-01</lastmod>
+    <loc>https://the-khedut-jet.vercel.app/support</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://the-khedut-jet.vercel.app/privacy</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://the-khedut-jet.vercel.app/terms</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://the-khedut-jet.vercel.app/refund</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://the-khedut-jet.vercel.app/accessibility</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
 </urlset>

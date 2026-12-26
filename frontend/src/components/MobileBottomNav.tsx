@@ -30,7 +30,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenMenu }) 
     },
     {
       to: '/copilot',
-      label: 'Copilot',
+      label: t('nav.copilot_short', 'Copilot'),
       icon: Brain,
       highlight: true,
     },

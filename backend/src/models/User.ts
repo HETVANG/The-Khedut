@@ -114,28 +114,27 @@ const UserSchema = new Schema(
     deletionRequested: { type: Boolean, default: false },
     deletionRequestedAt: { type: Date },
     deletionReason: { type: String },
-    deletionScheduledFor: { type: Date }
+    deletionScheduledFor: { type: Date },
+
+    // Password change audit & session invalidation fields
+    passwordChangedAt: { type: Date },
+    tokenVersion: { type: Number, default: 0 }
   },
   { timestamps: true }
 );
 
-// Hash password before saving
-UserSchema.pre('save', async function (next) {
+// Hash password before saving (promise-based middleware compatible with Mongoose 8 & 9)
+UserSchema.pre('save', async function () {
   const user = this;
-  if (!user.isModified('password')) return next();
+  if (!user.isModified('password')) return;
 
   // Prevent double-hashing if password is already a valid bcrypt hash
   if (typeof user.password === 'string' && /^\$2[aby]\$\d+\$/.test(user.password)) {
-    return next();
+    return;
   }
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(user.password, salt);
-    next();
-  } catch (error: any) {
-    next(error);
-  }
+  const salt = await bcrypt.genSalt(10);
+  user.password = await bcrypt.hash(user.password, salt);
 });
 
 // Compare password method

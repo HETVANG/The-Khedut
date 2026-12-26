@@ -358,7 +358,7 @@ export class ClosedLoopEngine {
       await AgentActivity.create({
         user: event.userId,
         farm: farmId,
-        agentType: selectedAgent.id,
+        agentType: selectedAgent.id as any,
         eventType: event.eventType,
         observation: plan?.objective || event.eventType,
         reasoningSummary: policyReason,

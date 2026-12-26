@@ -6,9 +6,19 @@ import { CloudinaryService } from '../CloudinaryService';
 import { DiseaseHistory } from '../../models/DiseaseHistory';
 import { Notification } from '../../models/Notification';
 import { User } from '../../models/User';
+import { Farm } from '../../models/Farm';
+import { Types } from 'mongoose';
+
+export const DISEASE_SCAN_RETENTION_DAYS = 7;
+
+export function getSevenDayRetentionCutoff(referenceDate: Date = new Date()): Date {
+  return new Date(referenceDate.getTime() - DISEASE_SCAN_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+}
 
 export interface ComprehensiveDiseaseAssessment {
   id?: string;
+  historySaved?: boolean;
+  suitableForDiagnosis?: boolean;
   imageUri: string;
   crop: string;
   variety?: string;
@@ -20,6 +30,8 @@ export interface ComprehensiveDiseaseAssessment {
   confidence: 'low' | 'moderate' | 'high';
   confidenceScore: number;
   severity: 'low' | 'moderate' | 'high' | 'uncertain';
+  visualObservations: string[];
+  farmerObservations?: string;
   symptoms: string[];
   evidence: Array<{ label: string; value: string }>;
   possibleCauses: string[];
@@ -55,21 +67,25 @@ export class DiseaseIntelligenceService {
       language?: string;
     }
   ): Promise<ComprehensiveDiseaseAssessment> {
-    // 1. Validate Image
+    // 1. Validate Image & Farm ownership (tenant isolation)
     const validation = DiseaseAnalysisService.validateImageBuffer(imageBuffer, mimeType);
     if (!validation.valid) {
       throw new Error(validation.message || 'Invalid image file.');
     }
 
-    // 2. Upload image to Cloudinary (or fallback empty string)
-    let imageUri = '';
-    try {
-      imageUri = await CloudinaryService.uploadImageBuffer(imageBuffer, mimeType);
-    } catch (uploadErr) {
-      console.warn('[DiseaseIntelligenceService] Cloudinary upload warn:', uploadErr);
+    if (context.farmId) {
+      if (!Types.ObjectId.isValid(context.farmId)) {
+        throw new Error('Invalid farm identifier.');
+      }
+      if (context.userId) {
+        const ownedFarm = await Farm.findOne({ _id: context.farmId, user: context.userId }).lean();
+        if (!ownedFarm) {
+          throw new Error('Access denied for the specified farm.');
+        }
+      }
     }
 
-    // 3. AI Multimodal Disease Analysis
+    // 2. AI Multimodal Disease Analysis FIRST (never store rejected/unsuitable assets in Cloudinary/disk)
     const analysis: DiseaseAnalysisResult = await DiseaseAnalysisService.analyzeLeafImage(
       imageBuffer,
       mimeType,
@@ -82,6 +98,10 @@ export class DiseaseIntelligenceService {
       }
     );
 
+    const isSuitable =
+      analysis.suitableForDiagnosis !== false &&
+      analysis.condition !== 'INSUFFICIENT_IMAGE_QUALITY';
+
     // 4. Environmental Risk Context Integration (Step 17 + Step 18)
     const envContext: EnvironmentalRiskResult = await DiseaseRiskEngine.evaluateEnvironmentalContext(
       context.userId,
@@ -89,25 +109,29 @@ export class DiseaseIntelligenceService {
     );
 
     // 5. Severity Assessment
-    const severity = DiseaseSeverityService.assessSeverity(analysis, envContext);
+    const severity = isSuitable ? DiseaseSeverityService.assessSeverity(analysis, envContext) : 'uncertain';
 
     // 6. Action Plan Generation
-    const recommendedActions = DiseaseRecommendationService.generateActionPlan(
-      analysis,
-      severity,
-      envContext,
-      context.language || 'en'
-    );
+    const recommendedActions = isSuitable
+      ? DiseaseRecommendationService.generateActionPlan(analysis, severity, envContext, context.language || 'en')
+      : [
+          {
+            actionType: 'FOLLOW_UP' as const,
+            title: 'Retake Clear Single-Leaf Photo',
+            details: analysis.limitations
+          }
+        ];
 
-    // 7. Progression comparison with previous scan
+    // 7. Progression comparison with previous valid scan within 7-day window
     let previousScanId: string | undefined;
     let progressionNote: string | undefined;
 
-    if (context.userId && context.crop) {
+    if (context.userId && context.crop && isSuitable) {
       try {
         const lastScan = await DiseaseHistory.findOne({
           user: context.userId,
-          crop: context.crop
+          crop: context.crop,
+          createdAt: { $gte: getSevenDayRetentionCutoff() }
         }).sort({ createdAt: -1 });
 
         if (lastScan) {
@@ -123,16 +147,34 @@ export class DiseaseIntelligenceService {
       }
     }
 
-    // Default follow-up date calculation (e.g. 5 days for moderate, 2 days for high)
+    // Default follow-up date calculation
     const followUpDays = severity === 'high' ? 2 : severity === 'moderate' ? 5 : 7;
-    const defaultFollowUpDate = new Date(Date.now() + followUpDays * 24 * 60 * 60 * 1000);
+    const defaultFollowUpDate = isSuitable ? new Date(Date.now() + followUpDays * 24 * 60 * 60 * 1000) : undefined;
 
-    // 8. Persist to MongoDB DiseaseHistory if user is authenticated
+    // 8. Upload image & persist ONLY genuine diagnosable scans (never save or orphan rejected/offline scans)
+    let imageUri = '';
+    let imagePublicId = '';
     let recordId: string | undefined;
-    if (context.userId) {
+    let historySaved = false;
+    const shouldPersist = Boolean(
+      context.userId &&
+      isSuitable &&
+      !(analysis.condition === 'UNCERTAIN' && analysis.confidenceScore === 0)
+    );
+
+    if (shouldPersist && context.userId) {
+      try {
+        const savedAsset = await CloudinaryService.uploadScanImage(imageBuffer, mimeType);
+        imageUri = savedAsset.url;
+        imagePublicId = savedAsset.publicId;
+      } catch (uploadErr) {
+        console.warn('[DiseaseIntelligenceService] Image upload warn:', uploadErr);
+      }
+
       try {
         await User.findByIdAndUpdate(context.userId, { $inc: { scansUsedToday: 1 } });
 
+        const expiresAt = new Date(Date.now() + DISEASE_SCAN_RETENTION_DAYS * 24 * 60 * 60 * 1000);
         const historyDoc = await DiseaseHistory.create({
           user: context.userId,
           farm: context.farmId || undefined,
@@ -147,6 +189,10 @@ export class DiseaseIntelligenceService {
           confidenceScore: analysis.confidenceScore,
           severity,
           imageUri,
+          imagePublicId,
+          visualObservations: analysis.visualObservations,
+          farmerObservations: analysis.farmerObservations || context.farmerNotes,
+          suitableForDiagnosis: true,
           symptoms: analysis.symptoms,
           evidence: analysis.evidence,
           possibleCauses: analysis.possibleCauses,
@@ -170,10 +216,12 @@ export class DiseaseIntelligenceService {
           previousScan: previousScanId || undefined,
           progressionNote,
           farmerNotes: context.farmerNotes,
-          language: context.language || 'en'
+          language: context.language || 'en',
+          expiresAt
         });
 
         recordId = historyDoc._id.toString();
+        historySaved = true;
 
         // 9. Generate Notification Alert if High / Moderate severity
         if (severity === 'high' || severity === 'moderate') {
@@ -187,11 +235,18 @@ export class DiseaseIntelligenceService {
         }
       } catch (dbErr) {
         console.error('[DiseaseIntelligenceService] Database save error:', dbErr);
+        historySaved = false;
+        if (imageUri || imagePublicId) {
+          await CloudinaryService.deleteImageAsset(imageUri, imagePublicId);
+          imageUri = '';
+        }
       }
     }
 
     return {
       id: recordId,
+      historySaved,
+      suitableForDiagnosis: isSuitable,
       imageUri,
       crop: analysis.crop || context.crop || 'Crop Leaf',
       variety: context.variety,
@@ -203,6 +258,8 @@ export class DiseaseIntelligenceService {
       confidence: analysis.confidence,
       confidenceScore: analysis.confidenceScore,
       severity,
+      visualObservations: analysis.visualObservations,
+      farmerObservations: analysis.farmerObservations || context.farmerNotes,
       symptoms: analysis.symptoms,
       evidence: analysis.evidence,
       possibleCauses: analysis.possibleCauses,
@@ -215,9 +272,53 @@ export class DiseaseIntelligenceService {
       limitations: analysis.limitations,
       chemicalSafetyNotice: analysis.chemicalSafetyNotice,
       followUpDate: defaultFollowUpDate,
-      followUpStatus: 'scheduled',
+      followUpStatus: isSuitable ? 'scheduled' : 'none',
       progressionNote,
       analyzedAt: new Date()
+    };
+  }
+
+  /**
+   * Deletes expired (>7 days old) scan records and their associated images safely
+   */
+  static async cleanupExpiredScans(referenceDate: Date = new Date()): Promise<{
+    deletedRecords: number;
+    cleanedImages: number;
+    warnings: string[];
+  }> {
+    const cutoff = getSevenDayRetentionCutoff(referenceDate);
+    const warnings: string[] = [];
+    let cleanedImages = 0;
+
+    const expiredDocs = await DiseaseHistory.find({
+      $or: [
+        { expiresAt: { $lte: referenceDate } },
+        { createdAt: { $lt: cutoff } }
+      ]
+    })
+      .select('_id imageUri imagePublicId')
+      .lean();
+
+    for (const doc of expiredDocs) {
+      if (doc.imageUri || doc.imagePublicId) {
+        const res = await CloudinaryService.deleteImageAsset(doc.imageUri ?? undefined, doc.imagePublicId ?? undefined);
+        if (res.deleted) {
+          cleanedImages++;
+        } else if (res.warning) {
+          warnings.push(`Scan ${doc._id}: ${res.warning}`);
+        }
+      }
+    }
+
+    if (expiredDocs.length > 0) {
+      const ids = expiredDocs.map((d: any) => d._id);
+      await DiseaseHistory.deleteMany({ _id: { $in: ids } });
+    }
+
+    return {
+      deletedRecords: expiredDocs.length,
+      cleanedImages,
+      warnings
     };
   }
 
@@ -230,6 +331,9 @@ export class DiseaseIntelligenceService {
     days: number,
     notes?: string
   ) {
+    if (!Types.ObjectId.isValid(scanId)) {
+      throw new Error('Invalid scan history identifier.');
+    }
     const followUpDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const updated = await DiseaseHistory.findOneAndUpdate(
       { _id: scanId, user: userId },

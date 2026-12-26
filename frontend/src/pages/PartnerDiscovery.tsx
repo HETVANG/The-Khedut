@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, CheckCircle2, Building2, Sparkles, Filter, ExternalLink, ShieldCheck } from 'lucide-react';
+import { api } from '../services/api';
 
 interface Partner {
   id: string;
@@ -37,9 +38,9 @@ export const PartnerDiscovery: React.FC = () => {
       if (selectedCapability) params.append('capability', selectedCapability);
       if (selectedRegion) params.append('region', selectedRegion);
 
-      const res = await fetch(`/api/partners/discover?${params.toString()}`);
-      const data = await res.json();
-      if (data.success && Array.isArray(data.data)) {
+      const res = await api.get(`/partners/discover?${params.toString()}`);
+      const data = res?.data;
+      if (data?.success && Array.isArray(data.data)) {
         setPartners(data.data);
       }
     } catch (err) {

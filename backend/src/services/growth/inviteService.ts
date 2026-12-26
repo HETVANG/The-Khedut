@@ -110,9 +110,9 @@ export class InviteService {
         await FarmMembership.create({
           farm: invite.farmId,
           user: new mongoose.Types.ObjectId(userId),
-          role: invite.role === 'farm_manager' ? 'MANAGER' : invite.role === 'advisor' ? 'CONSULTANT' : 'WORKER',
+          role: invite.role === 'farm_manager' ? 'MANAGER' : invite.role === 'advisor' ? 'ADVISOR' : 'FARM_WORKER',
           permissions: ['VIEW_FARM', 'ADD_RECORDS']
-        });
+        } as any);
       }
     }
 

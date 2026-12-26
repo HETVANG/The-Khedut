@@ -71,11 +71,22 @@ export const Support: React.FC = () => {
           ))}
         </div>
 
-        <div className="bg-brand-50/70 dark:bg-brand-950/20 p-5 rounded-2xl border border-brand-200/50 dark:border-brand-900/30 text-center text-xs text-brand-800 dark:text-brand-300 font-bold space-y-1.5">
+        <div className="bg-brand-50/70 dark:bg-brand-950/20 p-5 rounded-2xl border border-brand-200/50 dark:border-brand-900/30 text-center text-xs text-brand-800 dark:text-brand-300 font-bold space-y-2">
           <p>{t('support.contact_support') || 'Need direct assistance? Contact our agritech support team.'}</p>
-          <a href={`mailto:${BRAND.supportEmail}`} className="inline-block text-emerald-700 dark:text-emerald-400 underline font-extrabold hover:text-emerald-800 break-all">
-            {BRAND.supportEmail}
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a
+              href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent('[The Khedut Support] Help Request')}`}
+              className="inline-block text-emerald-700 dark:text-emerald-400 underline font-extrabold hover:text-emerald-800 break-all"
+            >
+              {BRAND.supportEmail}
+            </a>
+            <NavLink
+              to="/contact"
+              className="inline-block px-3 py-1.5 rounded-lg bg-brand-700 text-white font-bold hover:bg-brand-800 transition-colors"
+            >
+              Open Contact Form
+            </NavLink>
+          </div>
         </div>
       </main>
 

@@ -19,6 +19,10 @@ const DiseaseHistorySchema = new Schema(
     confidenceScore: { type: Number, default: 0.8 },
     severity: { type: String, enum: ['low', 'moderate', 'high', 'uncertain'], default: 'moderate' },
     imageUri: { type: String, trim: true },
+    imagePublicId: { type: String, trim: true },
+    visualObservations: [{ type: String }],
+    farmerObservations: { type: String, trim: true },
+    suitableForDiagnosis: { type: Boolean, default: true },
     symptoms: [{ type: String }],
     evidence: [{ label: { type: String }, value: { type: String } }],
     possibleCauses: [{ type: String }],
@@ -55,7 +59,11 @@ const DiseaseHistorySchema = new Schema(
     previousScan: { type: Schema.Types.ObjectId, ref: 'DiseaseHistory' },
     progressionNote: { type: String },
     farmerNotes: { type: String },
-    language: { type: String, default: 'en' }
+    language: { type: String, default: 'en' },
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    }
   },
   { timestamps: true }
 );
@@ -63,6 +71,7 @@ const DiseaseHistorySchema = new Schema(
 DiseaseHistorySchema.index({ user: 1, createdAt: -1 });
 DiseaseHistorySchema.index({ farm: 1, createdAt: -1 });
 DiseaseHistorySchema.index({ followUpDate: 1 });
+DiseaseHistorySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const DiseaseHistory = model('DiseaseHistory', DiseaseHistorySchema);
 

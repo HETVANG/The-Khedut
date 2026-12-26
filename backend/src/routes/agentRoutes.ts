@@ -11,8 +11,12 @@ router.get('/activity', AgentController.getActivity);
 router.get('/tasks', AgentController.getTasks);
 router.post('/tasks/:id/approve', AgentController.approveTask);
 router.post('/tasks/:id/reject', AgentController.rejectTask);
+router.post('/tasks/:id/start', AgentController.startTask);
+router.post('/tasks/:id/retry', AgentController.retryTask);
+router.post('/tasks/:id/cancel', AgentController.cancelTask);
 router.get('/policies', AgentController.getPolicies);
 router.put('/policies', AgentController.updatePolicies);
 router.post('/run', AgentController.triggerRun);
+router.post('/run/:agentId', AgentController.triggerRun);
 
 export default router;

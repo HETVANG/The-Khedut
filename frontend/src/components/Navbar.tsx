@@ -38,7 +38,7 @@ interface FarmAlert {
   read: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSettings }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, title, onOpenRegionalSettings }) => {
   const { user, updateSettings } = useAuth();
   const { theme, toggleTheme, setLanguage } = useTheme();
   const { t, i18n } = useTranslation();
@@ -175,28 +175,35 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-2.5 sm:px-4 md:px-6 h-14 sm:h-16 bg-white dark:bg-dark-900 border-b-2 border-[#15803d] dark:border-emerald-600 shadow-xs max-w-full">
       {/* ============================================================== */}
-      {/* LEFT SECTION: Hamburger + The Khedut Logo + Brand Typography   */}
+      {/* LEFT SECTION: Mobile Hamburger + Brand (<lg) / Page Title (lg) */}
       {/* ============================================================== */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-2">
-        {/* Hamburger Navigation Drawer Toggle */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 mr-1.5 sm:mr-2 overflow-hidden">
+        {/* Hamburger Navigation Drawer Toggle (Mobile & Tablet only) */}
         <button
           onClick={onMenuToggle}
           type="button"
           aria-label="Toggle Navigation Drawer"
-          className="p-1.5 -ml-1 text-slate-800 dark:text-dark-100 hover:bg-slate-100 dark:hover:bg-dark-800 rounded-lg transition-colors shrink-0 active:scale-95"
+          className="lg:hidden p-1.5 -ml-1 text-slate-800 dark:text-dark-100 hover:bg-slate-100 dark:hover:bg-dark-800 rounded-lg transition-colors shrink-0 active:scale-95"
         >
           <Menu size={22} className="stroke-[2.2]" />
         </button>
 
-        {/* Official Brand Logo Artwork - Clickable to Dashboard */}
+        {/* Desktop Page Title (Sidebar already displays primary brand identity on lg+) */}
+        {title && (
+          <span className="hidden lg:block font-extrabold text-base text-slate-800 dark:text-dark-100 tracking-tight truncate">
+            {title}
+          </span>
+        )}
+
+        {/* Official Brand Logo Artwork (Mobile & Tablet only, hidden on lg+ to avoid duplicate branding) */}
         <div 
           onClick={() => navigate(user ? '/dashboard' : '/')} 
-          className="flex items-center gap-2 select-none min-w-0 cursor-pointer active:scale-95 transition-transform"
+          className="flex lg:hidden items-center gap-1.5 sm:gap-2 select-none min-w-0 overflow-hidden cursor-pointer active:scale-95 transition-transform"
           role="button"
           tabIndex={0}
           title="Return to Dashboard"
         >
-          <picture className="w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center">
+          <picture className="w-7 h-7 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center">
             <source srcSet="/brand/the-khedut-symbol.webp" type="image/webp" />
             <img
               src="/brand/the-khedut-symbol.png"
@@ -209,11 +216,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
           </picture>
 
           {/* Brand Typography & Tagline */}
-          <div className="flex flex-col text-left leading-none min-w-0">
-            <span className="font-extrabold text-[14px] xs:text-[15px] sm:text-[17px] text-[#15803d] dark:text-emerald-400 tracking-tight leading-none whitespace-nowrap">
-              THE KHEDUT<sup className="text-[8px] xs:text-[9px] font-bold ml-0.5 text-[#15803d] dark:text-emerald-400">®</sup>
+          <div className="flex flex-col text-left leading-none min-w-0 overflow-hidden">
+            <span className="font-extrabold text-[13px] sm:text-[16px] text-[#15803d] dark:text-emerald-400 tracking-tight leading-none truncate">
+              THE KHEDUT<sup className="text-[7px] sm:text-[8px] font-bold ml-0.5 text-[#15803d] dark:text-emerald-400">®</sup>
             </span>
-            <span className="text-[8px] xs:text-[8.5px] sm:text-[9.5px] font-medium text-slate-600 dark:text-dark-300 tracking-normal leading-tight mt-0.5 whitespace-nowrap hidden min-[360px]:block">
+            <span className="text-[9px] font-medium text-slate-600 dark:text-dark-300 tracking-normal leading-tight mt-0.5 truncate hidden sm:block">
               {t('navbar.tagline', 'Smart Agriculture. Better Decisions.')}
             </span>
           </div>
@@ -248,10 +255,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onOpenRegionalSett
         </div>
 
         {/* 2. Grouped Language Selector Pill with Native Picker Overlay */}
-        <div className="relative flex items-center rounded-full border border-slate-200/90 dark:border-dark-700 bg-white dark:bg-dark-800/80 shadow-xs px-2.5 sm:px-3 py-1 gap-1.5 h-9 shrink-0 hover:bg-slate-50 dark:hover:bg-dark-750 transition-colors">
+        <div className="relative flex items-center rounded-full border border-slate-200/90 dark:border-dark-700 bg-white dark:bg-dark-800/80 shadow-xs px-2 sm:px-3 py-1 gap-1 sm:gap-1.5 h-9 shrink-0 hover:bg-slate-50 dark:hover:bg-dark-750 transition-colors">
           <Globe size={15} className="text-slate-600 dark:text-dark-300 shrink-0 stroke-[2.2]" />
-          <span className="text-xs font-semibold text-slate-800 dark:text-dark-100 whitespace-nowrap">
+          <span className="hidden sm:inline text-xs font-semibold text-slate-800 dark:text-dark-100 whitespace-nowrap">
             {currentLanguageObj.label}
+          </span>
+          <span className="sm:hidden text-xs font-bold text-slate-800 dark:text-dark-100 whitespace-nowrap">
+            {currentLanguageObj.short}
           </span>
           <ChevronDown size={14} className="text-slate-500 dark:text-dark-400 shrink-0 stroke-[2.2]" />
           <select

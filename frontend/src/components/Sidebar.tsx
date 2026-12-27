@@ -116,8 +116,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         title={isCollapsed ? link.label : undefined}
         aria-label={link.label}
         className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3'} ${
-          isSub && !isCollapsed ? 'px-3 py-2 text-xs font-medium' : 'px-3.5 py-2.5 text-xs font-bold'
-        } rounded-xl transition-all duration-150 min-h-[42px] ${
+          isSub && !isCollapsed ? 'px-3 py-1.5 text-xs font-medium' : 'px-3.5 py-2 text-xs font-bold'
+        } rounded-xl transition-all duration-150 min-h-[38px] ${
           isActive 
             ? 'bg-brand-700 text-white shadow-sm font-extrabold' 
             : 'text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 hover:text-slate-900 dark:hover:text-dark-100'
@@ -151,9 +151,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Brand Header */}
-        <div className={`flex items-center justify-between ${isCollapsed ? 'lg:px-3' : 'px-5'} py-4 border-b border-slate-100 dark:border-dark-800/60`}>
+        <div className={`flex items-center justify-between ${isCollapsed ? 'lg:px-3' : 'px-5'} py-3 border-b border-slate-100 dark:border-dark-800/60 shrink-0`}>
           <NavLink to="/dashboard" onClick={() => setIsOpen(false)} className={isCollapsed ? 'lg:mx-auto' : ''}>
-            <BrandLogo variant={isCollapsed ? 'icon' : 'horizontal'} size="md" />
+            <BrandLogo variant={isCollapsed ? 'symbol' : 'horizontal'} size="md" />
           </NavLink>
           <div className="flex items-center gap-1">
             {onToggleCollapse && (
@@ -180,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* User Context Badge */}
-        <div className={`px-3 py-2.5 mx-3 my-2.5 bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100/80 dark:border-brand-900/30 rounded-2xl ${isCollapsed ? 'lg:hidden' : ''}`}>
+        <div className={`px-3 py-2 mx-3 my-2 bg-brand-50/70 dark:bg-brand-950/30 border border-brand-100/80 dark:border-brand-900/30 rounded-2xl shrink-0 ${isCollapsed ? 'lg:hidden' : ''}`}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-brand-700 text-white rounded-xl flex items-center justify-center font-black uppercase text-xs shrink-0 shadow-sm">
               {user?.name?.slice(0, 2) || 'TK'}
@@ -206,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Scrollable Navigation Items */}
-        <nav className="flex-1 px-3 py-1 space-y-4 overflow-y-auto">
+        <nav className="flex-1 px-3 py-1 space-y-2.5 overflow-y-auto">
           {/* Section 1: Farmer Core */}
           <div className="space-y-1">
             <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500">
@@ -253,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* Footer Actions */}
-        <div className="p-3 border-t border-slate-100 dark:border-dark-800/60 space-y-1">
+        <div className="p-2.5 border-t border-slate-100 dark:border-dark-800/60 space-y-0.5 shrink-0">
           {onOpenRegionalSettings && (
             <button
               onClick={() => {
@@ -262,7 +262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               type="button"
               title={isCollapsed ? (t('settings.language_tab') || 'Language & Region') : undefined}
-              className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]`}
+              className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[38px]`}
             >
               <Globe size={18} className="text-slate-400 shrink-0" />
               <span className={isCollapsed ? 'lg:hidden' : ''}>{t('settings.language_tab') || 'Language & Region'}</span>
@@ -273,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             to="/settings"
             onClick={() => setIsOpen(false)}
             title={isCollapsed ? (t('nav.settings') || 'Settings') : undefined}
-            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} py-2.5 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[42px]`}
+            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} py-2 text-xs font-bold text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-dark-800/60 rounded-xl transition-colors min-h-[38px]`}
           >
             <SettingsIcon size={18} className="text-slate-400 shrink-0" />
             <span className={isCollapsed ? 'lg:hidden' : ''}>{t('nav.settings') || 'Settings'}</span>
@@ -283,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={logout}
             type="button"
             title={isCollapsed ? (t('nav.logout') || 'Logout') : undefined}
-            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2.5 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors min-h-[42px]`}
+            className={`flex items-center ${isCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3.5'} w-full py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors min-h-[38px]`}
           >
             <LogOut size={18} className="shrink-0" />
             <span className={isCollapsed ? 'lg:hidden' : ''}>{t('nav.logout') || 'Logout'}</span>

@@ -144,8 +144,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Sidebar Aside */}
       <aside 
         aria-label="Primary Sidebar Navigation"
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col w-64 ${
-          isCollapsed ? 'lg:w-20' : 'lg:w-64'
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col w-72 ${
+          isCollapsed ? 'lg:w-20' : 'lg:w-72'
         } bg-white dark:bg-dark-900 border-r border-slate-200/80 dark:border-dark-800/60 transition-all duration-250 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
@@ -206,10 +206,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Scrollable Navigation Items */}
-        <nav className="flex-1 px-3 py-1 space-y-2.5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-1 space-y-2.5 overflow-y-auto overflow-x-hidden">
           {/* Section 1: Farmer Core */}
           <div className="space-y-1">
-            <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500">
+            <p className={`px-3.5 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500 leading-tight ${isCollapsed ? 'lg:hidden' : ''}`}>
               {t('nav.farming_operations') || 'Farming Operations'}
             </p>
             {farmLinks.map(link => renderNavLink(link))}
@@ -217,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Section 2: AI & Advisory */}
           <div className="space-y-1">
-            <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500">
+            <p className={`px-3.5 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500 leading-tight ${isCollapsed ? 'lg:hidden' : ''}`}>
               {t('nav.agronomy_intelligence') || 'Agronomy Intelligence'}
             </p>
             {aiLinks.map(link => renderNavLink(link))}
@@ -229,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={() => setMoreOpen(!moreOpen)}
               type="button"
-              className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500 hover:text-slate-600 dark:hover:text-dark-300 rounded-lg"
+              className={`flex items-center justify-between w-full px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-dark-500 hover:text-slate-600 dark:hover:text-dark-300 rounded-lg ${isCollapsed ? 'lg:hidden' : ''}`}
             >
               <span>{t('nav.more') || 'More Services'}</span>
               {moreOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -244,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Section 4: Admin Section (if admin) */}
           {user?.role === 'admin' && (
             <div className="pt-2 border-t border-slate-100 dark:border-dark-800/50 space-y-1">
-              <p className="px-3 text-[10px] font-black uppercase tracking-wider text-red-500/80">
+              <p className={`px-3.5 text-[10px] font-black uppercase tracking-wider text-red-500/80 leading-tight ${isCollapsed ? 'lg:hidden' : ''}`}>
                 {t('nav.administration') || 'Administration'}
               </p>
               {adminLinks.map(link => renderNavLink(link))}

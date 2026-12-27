@@ -254,7 +254,7 @@ const DashboardLayout = () => {
       />
 
       {/* Main viewport */}
-      <div className={`flex-1 flex flex-col ${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'} min-h-screen max-w-full overflow-x-hidden transition-all duration-250`}>
+      <div className={`flex-1 flex flex-col ${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'} min-h-screen max-w-full overflow-x-hidden transition-all duration-250`}>
         {/* Offline Connectivity Notification Banner */}
         <OfflineBanner />
 

@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { Fast2SmsProvider } from './Fast2SmsProvider';
 
 export interface SmsDeliveryResult {
   delivered: boolean;
-  provider: 'msg91' | 'twilio' | 'custom' | 'none';
+  provider: 'fast2sms' | 'twilio' | 'custom' | 'none';
   recipientMasked: string;
   messageId?: string;
   errorCode?: 'NOT_CONFIGURED' | 'PROVIDER_FAILED';
@@ -19,7 +20,7 @@ export interface SmsProviderLike {
 
 export interface SmsConfigurationStatus {
   configured: boolean;
-  provider: 'msg91' | 'twilio' | 'custom' | 'none';
+  provider: 'fast2sms' | 'twilio' | 'custom' | 'none';
   recommendedProvider: string;
   missingDetails: string;
 }
@@ -46,27 +47,24 @@ export class SmsService {
       return {
         configured: true,
         provider: 'custom',
-        recommendedProvider: 'MSG91 (DLT India) or Twilio',
+        recommendedProvider: 'Fast2SMS (India DLT OTP SMS) or Twilio',
         missingDetails: ''
       };
     }
 
     const preferred = (process.env.SMS_PROVIDER || '').trim().toLowerCase();
-    const hasMsg91 = Boolean(
-      process.env.MSG91_AUTH_KEY?.trim() &&
-      (process.env.MSG91_OTP_TEMPLATE_ID?.trim() || process.env.MSG91_TEMPLATE_ID?.trim())
-    );
+    const fast2smsState = Fast2SmsProvider.getConfigState();
     const hasTwilio = Boolean(
       process.env.TWILIO_ACCOUNT_SID?.trim() &&
       process.env.TWILIO_AUTH_TOKEN?.trim() &&
       process.env.TWILIO_FROM_NUMBER?.trim()
     );
 
-    if ((preferred === 'msg91' && hasMsg91) || (!preferred && hasMsg91)) {
+    if ((preferred === 'fast2sms' && fast2smsState.configured) || (!preferred && fast2smsState.configured)) {
       return {
         configured: true,
-        provider: 'msg91',
-        recommendedProvider: 'MSG91 (DLT India) or Twilio',
+        provider: 'fast2sms',
+        recommendedProvider: 'Fast2SMS (India DLT OTP SMS) or Twilio',
         missingDetails: ''
       };
     }
@@ -75,17 +73,20 @@ export class SmsService {
       return {
         configured: true,
         provider: 'twilio',
-        recommendedProvider: 'MSG91 (DLT India) or Twilio',
+        recommendedProvider: 'Fast2SMS (India DLT OTP SMS) or Twilio',
         missingDetails: ''
       };
     }
 
+    const missingDetails = fast2smsState.hasApiKey && !fast2smsState.hasDltCredentials
+      ? `FAST2SMS_API_KEY is present, but approved DLT credentials are required before sending OTP SMS (${fast2smsState.missingVars.join(', ')}).`
+      : 'Missing SMS provider credentials. Configure Fast2SMS DLT (FAST2SMS_API_KEY, FAST2SMS_ENTITY_ID, FAST2SMS_SENDER_ID, FAST2SMS_TEMPLATE_ID) or Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER).';
+
     return {
       configured: false,
       provider: 'none',
-      recommendedProvider: 'MSG91 (recommended for India +91 DLT OTP SMS) or Twilio',
-      missingDetails:
-        'Missing SMS provider credentials. Configure MSG91 (MSG91_AUTH_KEY, MSG91_OTP_TEMPLATE_ID) or Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER).'
+      recommendedProvider: 'Fast2SMS (recommended for India +91 DLT OTP SMS) or Twilio',
+      missingDetails
     };
   }
 
@@ -148,56 +149,20 @@ export class SmsService {
       }
     }
 
-    if (status.provider === 'msg91') {
-      const authKey = process.env.MSG91_AUTH_KEY!.trim();
-      const templateId = (process.env.MSG91_OTP_TEMPLATE_ID || process.env.MSG91_TEMPLATE_ID)!.trim();
-      const senderId = process.env.MSG91_SENDER_ID?.trim();
-      try {
-        const res = await axios.post(
-          'https://control.msg91.com/api/v5/otp',
-          {
-            template_id: templateId,
-            mobile: `91${cleanTenDigits}`,
-            otp: otpCode,
-            otp_expiry: expiryMinutes,
-            ...(senderId ? { sender: senderId } : {})
-          },
-          {
-            headers: {
-              authkey: authKey,
-              'Content-Type': 'application/json'
-            },
-            timeout: 8000
-          }
-        );
-
-        if (res.data?.type === 'success' || res.data?.request_id) {
-          return {
-            delivered: true,
-            provider: 'msg91',
-            recipientMasked: masked,
-            messageId: res.data?.request_id || 'msg91_accepted',
-            message: `OTP dispatched to mobile number ending in ${masked}.`
-          };
-        }
-
-        return {
-          delivered: false,
-          provider: 'msg91',
-          recipientMasked: masked,
-          errorCode: 'PROVIDER_FAILED',
-          message: 'MSG91 did not confirm OTP SMS acceptance.'
-        };
-      } catch (err: any) {
-        console.error('[SmsService] MSG91 delivery error:', err?.message || 'Unknown error');
-        return {
-          delivered: false,
-          provider: 'msg91',
-          recipientMasked: masked,
-          errorCode: 'PROVIDER_FAILED',
-          message: 'SMS gateway delivery failed temporarily. Please try again later.'
-        };
-      }
+    if (status.provider === 'fast2sms') {
+      const result = await Fast2SmsProvider.sendOtpSms(cleanTenDigits, otpCode, expiryMinutes);
+      return {
+        delivered: result.delivered,
+        provider: 'fast2sms',
+        recipientMasked: masked,
+        ...(result.messageId ? { messageId: result.messageId } : {}),
+        ...(result.errorCode && result.errorCode !== 'INVALID_MOBILE'
+          ? { errorCode: result.errorCode }
+          : result.errorCode === 'INVALID_MOBILE'
+            ? { errorCode: 'PROVIDER_FAILED' as const }
+            : {}),
+        message: result.message
+      };
     }
 
     if (status.provider === 'twilio') {

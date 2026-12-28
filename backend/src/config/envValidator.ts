@@ -1,3 +1,5 @@
+import { Fast2SmsProvider } from '../services/Fast2SmsProvider';
+
 export interface EnvVariableSpec {
   name: string;
   category: 'REQUIRED' | 'OPTIONAL' | 'FEATURE_SPECIFIC';
@@ -46,10 +48,12 @@ export const ENV_SPECS: EnvVariableSpec[] = [
   { name: 'RESEND_API_KEY', category: 'FEATURE_SPECIFIC', description: 'Resend HTTP email API key (alternative to SMTP)', isSecret: true },
   { name: 'RESEND_FROM_EMAIL', category: 'OPTIONAL', description: 'Verified Resend sender header', isSecret: false },
   { name: 'SUPPORT_TO_EMAIL', category: 'OPTIONAL', description: 'Support destination inbox (default thekhedut.support01@gmail.com)', isSecret: false },
-  { name: 'SMS_PROVIDER', category: 'OPTIONAL', description: 'OTP SMS gateway selector (msg91 or twilio)', isSecret: false },
-  { name: 'MSG91_AUTH_KEY', category: 'FEATURE_SPECIFIC', description: 'MSG91 API auth key for mobile OTP SMS', isSecret: true },
-  { name: 'MSG91_OTP_TEMPLATE_ID', category: 'FEATURE_SPECIFIC', description: 'MSG91 DLT-approved OTP template identifier', isSecret: false },
-  { name: 'MSG91_SENDER_ID', category: 'OPTIONAL', description: 'MSG91 DLT 6-character sender header', isSecret: false },
+  { name: 'SMS_PROVIDER', category: 'OPTIONAL', description: 'OTP SMS gateway selector (fast2sms or twilio)', isSecret: false },
+  { name: 'FAST2SMS_API_KEY', category: 'FEATURE_SPECIFIC', description: 'Fast2SMS Authorization API key for mobile OTP SMS', isSecret: true },
+  { name: 'FAST2SMS_ENTITY_ID', category: 'FEATURE_SPECIFIC', description: 'Fast2SMS TRAI DLT Principal Entity ID', isSecret: false },
+  { name: 'FAST2SMS_SENDER_ID', category: 'FEATURE_SPECIFIC', description: 'Fast2SMS approved DLT 6-character Sender ID', isSecret: false },
+  { name: 'FAST2SMS_TEMPLATE_ID', category: 'FEATURE_SPECIFIC', description: 'Fast2SMS approved DLT Content Template ID', isSecret: false },
+  { name: 'FAST2SMS_MESSAGE_TEMPLATE', category: 'OPTIONAL', description: 'Approved DLT OTP message text containing {otp} placeholder', isSecret: false },
   { name: 'TWILIO_ACCOUNT_SID', category: 'FEATURE_SPECIFIC', description: 'Twilio Account SID (alternative OTP SMS gateway)', isSecret: true },
   { name: 'TWILIO_AUTH_TOKEN', category: 'FEATURE_SPECIFIC', description: 'Twilio Auth Token for OTP SMS', isSecret: true },
   { name: 'TWILIO_FROM_NUMBER', category: 'FEATURE_SPECIFIC', description: 'Twilio sender E.164 phone number', isSecret: false },
@@ -134,14 +138,14 @@ export class EnvValidator {
     }
 
     const hasSmsProvider =
-      Boolean(report.variables.MSG91_AUTH_KEY?.configured && report.variables.MSG91_OTP_TEMPLATE_ID?.configured) ||
+      Fast2SmsProvider.getConfigState().configured ||
       Boolean(
         report.variables.TWILIO_ACCOUNT_SID?.configured &&
         report.variables.TWILIO_AUTH_TOKEN?.configured &&
         report.variables.TWILIO_FROM_NUMBER?.configured
       );
     if (!hasSmsProvider) {
-      console.warn('[EnvValidator NOTICE] SMS OTP provider is NOT configured (set MSG91_* or TWILIO_*). Mobile Forgot Password OTP will return HTTP 503 until configured.');
+      console.warn('[EnvValidator NOTICE] SMS OTP provider is NOT configured (set FAST2SMS_* DLT credentials or TWILIO_*). Mobile OTP login & Forgot Password OTP will return HTTP 503 until configured.');
     }
 
     return report;

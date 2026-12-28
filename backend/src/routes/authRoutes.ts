@@ -59,6 +59,8 @@ const validateRegisterBody = (req: Request, res: Response, next: NextFunction) =
 
 router.post('/register', authLimiter, validateRegisterBody, AuthController.register);
 router.post('/login', authLimiter, validateLoginBody, AuthController.login);
+router.post('/login/request-otp', forgotPasswordIpLimiter, forgotPasswordPhoneLimiter, AuthController.requestLoginOtp);
+router.post('/login/verify-otp', otpVerifyIpLimiter, otpVerifyPhoneLimiter, AuthController.verifyLoginOtp);
 router.post('/forgot-password/request-otp', forgotPasswordIpLimiter, forgotPasswordPhoneLimiter, AuthController.requestPasswordResetOtp);
 router.post('/forgot-password/verify-otp', otpVerifyIpLimiter, otpVerifyPhoneLimiter, AuthController.verifyPasswordResetOtp);
 router.post('/forgot-password/reset-password', resetPasswordIpLimiter, resetPasswordPhoneLimiter, AuthController.resetPasswordWithOtp);

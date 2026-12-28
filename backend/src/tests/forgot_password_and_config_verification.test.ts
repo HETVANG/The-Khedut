@@ -47,10 +47,13 @@ async function runMobileOtpForgotPasswordAndConfigSuite() {
     assert.strictEqual(fcmStatus.expectedProjectId, OFFICIAL_FIREBASE_PROJECT_ID);
     assert.strictEqual(fcmStatus.expectedProjectId, 'the-khedut-809ac');
     const envReport = EnvValidator.validateEnvironment();
-    assert(envReport.variables.MSG91_AUTH_KEY, 'MSG91_AUTH_KEY spec must exist');
+    assert(envReport.variables.FAST2SMS_API_KEY, 'FAST2SMS_API_KEY spec must exist');
+    assert(envReport.variables.FAST2SMS_ENTITY_ID, 'FAST2SMS_ENTITY_ID spec must exist');
+    assert(envReport.variables.FAST2SMS_SENDER_ID, 'FAST2SMS_SENDER_ID spec must exist');
+    assert(envReport.variables.FAST2SMS_TEMPLATE_ID, 'FAST2SMS_TEMPLATE_ID spec must exist');
     assert(envReport.variables.TWILIO_AUTH_TOKEN, 'TWILIO_AUTH_TOKEN spec must exist');
-    if (envReport.variables.MSG91_AUTH_KEY.configured) {
-      assert.strictEqual(envReport.variables.MSG91_AUTH_KEY.maskedValue, '[CONFIGURED]');
+    if (envReport.variables.FAST2SMS_API_KEY.configured) {
+      assert.strictEqual(envReport.variables.FAST2SMS_API_KEY.maskedValue, '[CONFIGURED]');
     }
     console.log('✓ [1] Firebase project ID (the-khedut-809ac) & SMS/Env secret masking verified.');
 
@@ -86,17 +89,19 @@ async function runMobileOtpForgotPasswordAndConfigSuite() {
 
     // 3. Unconfigured SMS provider -> honest 503 SMS_NOT_CONFIGURED (never simulates SMS)
     const origSmsEnv = [
-      process.env.MSG91_AUTH_KEY,
-      process.env.MSG91_OTP_TEMPLATE_ID,
-      process.env.MSG91_TEMPLATE_ID,
+      process.env.FAST2SMS_API_KEY,
+      process.env.FAST2SMS_ENTITY_ID,
+      process.env.FAST2SMS_SENDER_ID,
+      process.env.FAST2SMS_TEMPLATE_ID,
       process.env.TWILIO_ACCOUNT_SID,
       process.env.TWILIO_AUTH_TOKEN,
       process.env.TWILIO_FROM_NUMBER,
     ];
     SmsService.setCustomProvider(null);
-    delete process.env.MSG91_AUTH_KEY;
-    delete process.env.MSG91_OTP_TEMPLATE_ID;
-    delete process.env.MSG91_TEMPLATE_ID;
+    delete process.env.FAST2SMS_API_KEY;
+    delete process.env.FAST2SMS_ENTITY_ID;
+    delete process.env.FAST2SMS_SENDER_ID;
+    delete process.env.FAST2SMS_TEMPLATE_ID;
     delete process.env.TWILIO_ACCOUNT_SID;
     delete process.env.TWILIO_AUTH_TOKEN;
     delete process.env.TWILIO_FROM_NUMBER;
@@ -107,13 +112,23 @@ async function runMobileOtpForgotPasswordAndConfigSuite() {
         .send({ phone: testPhone });
       assert.strictEqual(noSmsRes.status, 503, 'Missing SMS credentials must return 503');
       assert.strictEqual(noSmsRes.body.code, 'SMS_NOT_CONFIGURED');
+
+      // Also verify API key alone without DLT IDs returns 503 SMS_NOT_CONFIGURED
+      process.env.FAST2SMS_API_KEY = 'test-only-key-without-dlt';
+      const partialFast2SmsRes = await request(app)
+        .post('/api/auth/forgot-password/request-otp')
+        .send({ phone: testPhone });
+      assert.strictEqual(partialFast2SmsRes.status, 503, 'Fast2SMS without DLT credentials must return 503');
+      assert.strictEqual(partialFast2SmsRes.body.code, 'SMS_NOT_CONFIGURED');
     } finally {
-      if (origSmsEnv[0]) process.env.MSG91_AUTH_KEY = origSmsEnv[0];
-      if (origSmsEnv[1]) process.env.MSG91_OTP_TEMPLATE_ID = origSmsEnv[1];
-      if (origSmsEnv[2]) process.env.MSG91_TEMPLATE_ID = origSmsEnv[2];
-      if (origSmsEnv[3]) process.env.TWILIO_ACCOUNT_SID = origSmsEnv[3];
-      if (origSmsEnv[4]) process.env.TWILIO_AUTH_TOKEN = origSmsEnv[4];
-      if (origSmsEnv[5]) process.env.TWILIO_FROM_NUMBER = origSmsEnv[5];
+      if (origSmsEnv[0]) process.env.FAST2SMS_API_KEY = origSmsEnv[0];
+      else delete process.env.FAST2SMS_API_KEY;
+      if (origSmsEnv[1]) process.env.FAST2SMS_ENTITY_ID = origSmsEnv[1];
+      if (origSmsEnv[2]) process.env.FAST2SMS_SENDER_ID = origSmsEnv[2];
+      if (origSmsEnv[3]) process.env.FAST2SMS_TEMPLATE_ID = origSmsEnv[3];
+      if (origSmsEnv[4]) process.env.TWILIO_ACCOUNT_SID = origSmsEnv[4];
+      if (origSmsEnv[5]) process.env.TWILIO_AUTH_TOKEN = origSmsEnv[5];
+      if (origSmsEnv[6]) process.env.TWILIO_FROM_NUMBER = origSmsEnv[6];
     }
     console.log('✓ [3] Missing SMS credentials returns honest 503 without simulating SMS delivery.');
 

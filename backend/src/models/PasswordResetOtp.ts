@@ -3,6 +3,7 @@ import { Schema, model, Document, Types } from 'mongoose';
 export interface IPasswordResetOtp extends Document {
   user: Types.ObjectId;
   phoneNormalized: string;
+  purpose: 'password_reset' | 'login';
   otpHash: string;
   otpSalt: string;
   expiresAt: Date;
@@ -23,6 +24,7 @@ const PasswordResetOtpSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     phoneNormalized: { type: String, required: true, index: true, trim: true },
+    purpose: { type: String, enum: ['password_reset', 'login'], default: 'password_reset', index: true },
     otpHash: { type: String, required: true, select: false },
     otpSalt: { type: String, required: true, select: false },
     expiresAt: { type: Date, required: true, index: true },

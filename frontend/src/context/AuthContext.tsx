@@ -42,6 +42,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (phoneOrEmail: string, password: string) => Promise<void>;
+  requestLoginOtp: (phone: string) => Promise<any>;
+  verifyLoginOtp: (phone: string, otp: string) => Promise<any>;
   adminLogin: (email: string, password: string) => Promise<void>;
   register: (payload: any) => Promise<void>;
 
@@ -169,6 +171,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const requestLoginOtp = async (phone: string) => {
+    const cleanPhone = (phone || '').trim();
+    const res = await api.post('/auth/login/request-otp', {
+      phone: cleanPhone,
+      mobile: cleanPhone,
+    });
+    return res.data;
+  };
+
+  const verifyLoginOtp = async (phone: string, otp: string) => {
+    const cleanPhone = (phone || '').trim();
+    const res = await api.post('/auth/login/verify-otp', {
+      phone: cleanPhone,
+      mobile: cleanPhone,
+      otp: String(otp || '').trim(),
+    });
+    if (res.data && res.data.success && res.data.token && res.data.user) {
+      applyAuthenticatedSession(res.data.token, res.data.user);
+    }
+    return res.data;
+  };
+
   const adminLogin = async (email: string, password: string) => {
     const trimmedEmail = (email || '').trim().toLowerCase();
     const res = await api.post('/auth/login', {
@@ -258,6 +282,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         isLoading,
         login,
+        requestLoginOtp,
+        verifyLoginOtp,
         adminLogin,
         register,
 

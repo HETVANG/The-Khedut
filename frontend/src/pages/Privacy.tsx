@@ -191,7 +191,7 @@ export const Privacy: React.FC = () => {
               For privacy questions, data access requests, or grievance inquiries regarding {BRAND.name}, please reach out through our official support email:
             </p>
             <div className="text-xs space-y-1.5 text-slate-700 dark:text-dark-200 pt-1">
-              <div><strong>Platform:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div><strong>Platform:</strong> {BRAND.name}</div>
               <div><strong>Android Package ID:</strong> <code className="font-mono">com.thekhedut.app</code></div>
               <div>
                 <strong>Support & Privacy Email:</strong>{' '}

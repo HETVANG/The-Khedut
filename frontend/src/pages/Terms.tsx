@@ -219,7 +219,7 @@ export const Terms: React.FC = () => {
               For legal inquiries, notices, or formal grievances concerning these Terms of Service, please contact us:
             </p>
             <div className="bg-slate-50 dark:bg-dark-850 p-4 rounded-xl border border-slate-200 dark:border-dark-800 text-xs space-y-1.5">
-              <div><strong>Platform:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div><strong>Platform:</strong> {BRAND.name}</div>
               <div><strong>Android Package ID:</strong> <code className="font-mono">com.thekhedut.app</code></div>
               <div>
                 <strong>Support & Legal Email:</strong>{' '}

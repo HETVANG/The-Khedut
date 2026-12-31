@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
+import { requestFirebaseWebPhoneOtp, verifyFirebaseWebPhoneOtp } from '../services/firebasePhoneAuth';
 import i18n from '../i18n';
 import { registerTokenWithBackend, unregisterTokenFromBackend } from '../services/native';
 
@@ -173,20 +174,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const requestLoginOtp = async (phone: string) => {
     const cleanPhone = (phone || '').trim();
-    const res = await api.post('/auth/login/request-otp', {
-      phone: cleanPhone,
-      mobile: cleanPhone,
-    });
-    return res.data;
+    return requestFirebaseWebPhoneOtp(cleanPhone);
   };
 
-  const verifyLoginOtp = async (phone: string, otp: string) => {
-    const cleanPhone = (phone || '').trim();
-    const res = await api.post('/auth/login/verify-otp', {
-      phone: cleanPhone,
-      mobile: cleanPhone,
-      otp: String(otp || '').trim(),
-    });
+  const verifyLoginOtp = async (_phone: string, otp: string) => {
+    const cleanOtp = String(otp || '').trim();
+    const idToken = await verifyFirebaseWebPhoneOtp(cleanOtp);
+    const res = await api.post('/auth/login/firebase-phone', { idToken });
     if (res.data && res.data.success && res.data.token && res.data.user) {
       applyAuthenticatedSession(res.data.token, res.data.user);
     }

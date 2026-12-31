@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Phone, KeyRound, AlertCircle, CheckCircle2, Loader2, ArrowLeft, RefreshCw } from 'lucide-react';
 import { api, extractApiError } from '../services/api';
+import { requestFirebaseWebPhoneOtp, verifyFirebaseWebPhoneOtp } from '../services/firebasePhoneAuth';
 import { BRAND } from '../config/brand';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -45,20 +46,20 @@ export const ForgotPassword: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await api.post('/auth/forgot-password/request-otp', { phone: normalizedPhone });
+      const challenge = await requestFirebaseWebPhoneOtp(normalizedPhone);
       setPhone(normalizedPhone);
       setStatusMessage(
-        res.data?.message ||
-          'If an account with that mobile number exists, a 6-digit verification OTP has been sent via SMS.'
+        challenge.message ||
+          'A 6-digit verification OTP has been sent via Firebase SMS.'
       );
-      setCooldown(res.data?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
+      setCooldown(challenge.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
       setStep('verify');
     } catch (err: any) {
       const retrySec = err?.response?.data?.retryAfterSeconds;
       if (err?.response?.status === 429 && typeof retrySec === 'number' && retrySec > 0) {
         setCooldown(retrySec);
       }
-      setError(extractApiError(err, 'Unable to dispatch verification OTP right now.'));
+      setError(err?.userMessage || extractApiError(err, 'Unable to dispatch verification OTP right now.'));
     } finally {
       setLoading(false);
     }
@@ -96,10 +97,8 @@ export const ForgotPassword: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await api.post('/auth/forgot-password/verify-otp', {
-        phone: normalizedPhone,
-        otp: cleanOtp,
-      });
+      const idToken = await verifyFirebaseWebPhoneOtp(cleanOtp);
+      const res = await api.post('/auth/forgot-password/firebase-verify', { idToken });
 
       if (res.data?.verified && res.data?.resetToken) {
         navigate('/reset-password', {
@@ -114,7 +113,7 @@ export const ForgotPassword: React.FC = () => {
       }
     } catch (err: any) {
       const remaining = err?.response?.data?.remainingAttempts;
-      const baseMsg = extractApiError(err, 'Invalid or expired OTP code.');
+      const baseMsg = err?.userMessage || extractApiError(err, 'Invalid or expired OTP code.');
       setError(
         typeof remaining === 'number' && remaining > 0
           ? `${baseMsg} (${remaining} attempt${remaining === 1 ? '' : 's'} remaining)`
@@ -127,6 +126,7 @@ export const ForgotPassword: React.FC = () => {
 
   return (
     <main id="main-content" className="flex min-h-screen bg-gray-50 dark:bg-dark-950 safe-area-pt safe-area-pb">
+      <div id="firebase-recaptcha-container" className="hidden" aria-hidden="true" />
       <div
         className="hidden lg:flex lg:w-1/2 bg-cover bg-center relative"
         style={{

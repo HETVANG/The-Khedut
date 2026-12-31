@@ -37,7 +37,7 @@ export const BusinessInformation: React.FC = () => {
             <ShieldCheck className="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" size={20} />
             <div className="text-xs">
               <span className="font-bold text-slate-900 dark:text-white block mb-0.5">Platform & Application Identity</span>
-              This page publishes verified application details and official support contact channels for {BRAND.name} (KrishiMitra AI).
+              This page publishes verified application details and official support contact channels for {BRAND.name}.
             </div>
           </div>
 
@@ -51,7 +51,7 @@ export const BusinessInformation: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Trade / Brand Name</span>
-                <span className="text-sm font-extrabold text-slate-900 dark:text-white">{BRAND.name} (KrishiMitra AI)</span>
+                <span className="text-sm font-extrabold text-slate-900 dark:text-white">{BRAND.name}</span>
               </div>
               <div className="p-3.5 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-dark-400 block uppercase">Android Package ID</span>
@@ -109,7 +109,7 @@ export const BusinessInformation: React.FC = () => {
               For account, privacy, billing, or data-deletion inquiries under applicable Indian privacy and intermediary guidelines, please contact us via email:
             </p>
             <div className="p-4 bg-slate-50 dark:bg-dark-850 rounded-2xl border border-slate-200/80 dark:border-dark-800 text-xs space-y-1.5">
-              <div><strong>Platform Name:</strong> {BRAND.name} (KrishiMitra AI)</div>
+              <div><strong>Platform Name:</strong> {BRAND.name}</div>
               <div>
                 <strong>Email Address:</strong>{' '}
                 <a href={`mailto:${BRAND.supportEmail}`} className="font-semibold text-brand-700 dark:text-brand-400 underline break-all">

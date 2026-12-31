@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { Phone, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, Loader2, ShieldCheck, ArrowLeft, RefreshCw } from 'lucide-react';
 import { BRAND } from '../config/brand';
@@ -80,9 +79,7 @@ export const Login: React.FC = () => {
     const slowTimer = setTimeout(() => setSlowNotice(true), 2500);
 
     try {
-      const data = requestLoginOtp
-        ? await requestLoginOtp(normalizedPhone)
-        : (await api.post('/auth/login/request-otp', { phone: normalizedPhone, mobile: normalizedPhone })).data;
+      const data = await requestLoginOtp(normalizedPhone);
 
       setMaskedPhone(data?.maskedPhone || `******${normalizedPhone.slice(-4)}`);
       setResendCooldown(Number(data?.cooldownSeconds || 60));
@@ -97,10 +94,12 @@ export const Login: React.FC = () => {
       }
       if (err?.code === 'ECONNABORTED' || err?.message?.includes('timeout')) {
         setError(t('auth.timeout_error', 'Server connection timed out. Please wait a moment and try again.'));
+      } else if (err?.userMessage) {
+        setError(err.userMessage);
       } else if (!err?.response) {
-        setError(t('auth.network_error', 'Unable to connect to server. Please verify your internet connection and try again.'));
+        setError(err?.message || t('auth.network_error', 'Network unavailable. Please check your internet connection and try again.'));
       } else {
-        setError(data?.userMessage || data?.message || 'Unable to send OTP right now.');
+        setError(data?.userMessage || data?.message || 'OTP request failed. Please try again.');
       }
     } finally {
       clearTimeout(slowTimer);
@@ -128,29 +127,24 @@ export const Login: React.FC = () => {
     const slowTimer = setTimeout(() => setSlowNotice(true), 2500);
 
     try {
-      const data = verifyLoginOtp
-        ? await verifyLoginOtp(normalizedPhone, otpCode)
-        : (await api.post('/auth/login/verify-otp', { phone: normalizedPhone, mobile: normalizedPhone, otp: otpCode })).data;
+      const data = await verifyLoginOtp(normalizedPhone, otpCode);
 
       if (data?.success) {
         setStatusMessage('OTP verified! Redirecting to your farm dashboard...');
-        if (!verifyLoginOtp && data?.token && data?.user) {
-          localStorage.setItem('token', data.token);
-          localStorage.setItem('user', JSON.stringify(data.user));
-          navigate(getSafeRedirectPath(redirectParam), { replace: true });
-        }
       }
     } catch (err: any) {
       const data = err?.response?.data;
       if (err?.code === 'ECONNABORTED' || err?.message?.includes('timeout')) {
         setError(t('auth.timeout_error', 'Server connection timed out. Please wait a moment and try again.'));
+      } else if (err?.userMessage) {
+        setError(err.userMessage);
       } else if (!err?.response) {
-        setError(t('auth.network_error', 'Unable to connect to server. Please verify your internet connection and try again.'));
+        setError(err?.message || t('auth.network_error', 'Network unavailable. Please check your internet connection and try again.'));
       } else {
         const remaining = typeof data?.remainingAttempts === 'number'
           ? ` (${data.remainingAttempts} ${data.remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining)`
           : '';
-        setError(`${data?.userMessage || data?.message || 'Invalid or expired OTP.'}${remaining}`);
+        setError(`${data?.userMessage || data?.message || 'Invalid verification code or expired OTP.'}${remaining}`);
       }
     } finally {
       clearTimeout(slowTimer);
@@ -366,6 +360,7 @@ export const Login: React.FC = () => {
           )}
 
           {/* 6-8. Primary Passwordless OTP Flow or Password Fallback */}
+          <div id="firebase-recaptcha-container" className="hidden" aria-hidden="true" />
           {authMode === 'otp' ? (
             otpStep === 'request' ? (
               <form onSubmit={handleRequestOtp} className="space-y-4 sm:space-y-5">

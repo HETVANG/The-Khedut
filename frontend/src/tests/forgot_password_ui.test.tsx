@@ -5,6 +5,13 @@ import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-libra
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 const mockApiPost = vi.fn();
+const mockRequestFirebaseWebPhoneOtp = vi.fn();
+const mockVerifyFirebaseWebPhoneOtp = vi.fn();
+
+vi.mock('../services/firebasePhoneAuth', () => ({
+  requestFirebaseWebPhoneOtp: (...args: any[]) => mockRequestFirebaseWebPhoneOtp(...args),
+  verifyFirebaseWebPhoneOtp: (...args: any[]) => mockVerifyFirebaseWebPhoneOtp(...args),
+}));
 
 vi.mock('../services/api', () => ({
   api: {
@@ -80,15 +87,14 @@ describe('THE KHEDUT — Mobile OTP Password Recovery & Auth UI Verification', (
     expect(screen.getByText(/Passwords do not match/i)).toBeTruthy();
   });
 
-  it('ForgotPassword validates mobile, handles 503 SMS_NOT_CONFIGURED, verifies OTP, and enforces cooldown', async () => {
+  it('ForgotPassword validates mobile, handles unconfigured Firebase, verifies Firebase OTP, and enforces cooldown', async () => {
     vi.useFakeTimers();
+    mockRequestFirebaseWebPhoneOtp.mockReset();
+    mockVerifyFirebaseWebPhoneOtp.mockReset();
 
-    // First test 503 SMS_NOT_CONFIGURED
-    mockApiPost.mockRejectedValueOnce({
-      response: {
-        status: 503,
-        data: { code: 'SMS_NOT_CONFIGURED', message: 'SMS OTP service is not configured on the server.' },
-      },
+    mockRequestFirebaseWebPhoneOtp.mockRejectedValueOnce({
+      code: 'FIREBASE_WEB_NOT_CONFIGURED',
+      userMessage: 'Firebase configuration is missing for web OTP login. Please sign in with your password.',
     });
 
     render(
@@ -108,29 +114,28 @@ describe('THE KHEDUT — Mobile OTP Password Recovery & Auth UI Verification', (
       fireEvent.submit(mobileInput.closest('form')!);
     });
     expect(screen.getByRole('alert').textContent).toContain('valid 10-digit Indian mobile number');
-    expect(mockApiPost).not.toHaveBeenCalled();
+    expect(mockRequestFirebaseWebPhoneOtp).not.toHaveBeenCalled();
 
-    // Honest 503 surface on unconfigured SMS
+    // Honest surface on unconfigured Firebase Web
     fireEvent.change(mobileInput, { target: { value: '+91 9876543210' } });
     await act(async () => {
       fireEvent.submit(mobileInput.closest('form')!);
     });
-    expect(screen.getByRole('alert').textContent).toContain('SMS OTP service is not configured');
+    expect(screen.getByRole('alert').textContent).toContain('Firebase configuration is missing');
 
-    // Successful neutral OTP send -> Stage 2 + 60s resend cooldown
-    mockApiPost.mockResolvedValueOnce({
-      data: {
-        success: true,
-        cooldownSeconds: 60,
-        message: 'If an account with that mobile number exists, a 6-digit verification OTP has been sent via SMS.',
-      },
+    // Successful Firebase OTP send -> Stage 2 + 60s resend cooldown
+    mockRequestFirebaseWebPhoneOtp.mockResolvedValueOnce({
+      success: true,
+      maskedPhone: '******3210',
+      cooldownSeconds: 60,
+      message: 'A 6-digit verification OTP has been sent via Firebase SMS.',
     });
 
     await act(async () => {
       fireEvent.submit(mobileInput.closest('form')!);
     });
 
-    expect(mockApiPost).toHaveBeenLastCalledWith('/auth/forgot-password/request-otp', { phone: '9876543210' });
+    expect(mockRequestFirebaseWebPhoneOtp).toHaveBeenLastCalledWith('9876543210');
     expect(screen.getByRole('status').textContent).toContain('6-digit verification OTP has been sent');
     const resendBtn = screen.getByRole('button', { name: /Resend OTP \(60s\)/i }) as HTMLButtonElement;
     expect(resendBtn.disabled).toBe(true);
@@ -141,7 +146,8 @@ describe('THE KHEDUT — Mobile OTP Password Recovery & Auth UI Verification', (
     });
     expect((screen.getByRole('button', { name: /^Resend OTP$/i }) as HTMLButtonElement).disabled).toBe(false);
 
-    // Verify OTP navigates cleanly to ResetPassword
+    // Verify OTP exchanges Firebase ID token at /auth/forgot-password/firebase-verify -> navigates to ResetPassword
+    mockVerifyFirebaseWebPhoneOtp.mockResolvedValueOnce('firebase-reset-id-token');
     mockApiPost.mockResolvedValueOnce({
       data: { success: true, verified: true, resetToken: 'r'.repeat(64) },
     });
@@ -152,9 +158,9 @@ describe('THE KHEDUT — Mobile OTP Password Recovery & Auth UI Verification', (
       fireEvent.submit(otpInput.closest('form')!);
     });
 
-    expect(mockApiPost).toHaveBeenLastCalledWith('/auth/forgot-password/verify-otp', {
-      phone: '9876543210',
-      otp: '739264',
+    expect(mockVerifyFirebaseWebPhoneOtp).toHaveBeenLastCalledWith('739264');
+    expect(mockApiPost).toHaveBeenLastCalledWith('/auth/forgot-password/firebase-verify', {
+      idToken: 'firebase-reset-id-token',
     });
     expect(screen.getByText(/Set New Password/i)).toBeTruthy();
   });
